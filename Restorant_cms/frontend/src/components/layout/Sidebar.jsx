@@ -319,15 +319,19 @@ export default function Sidebar({ isOpen, setIsOpen }) {
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 flex flex-col bg-[#222d32] text-[#b8c7ce] transition-all duration-300 ease-in-out shadow-xl select-none ${
-        isOpen
+      className={`fixed inset-y-0 left-0 z-40 flex flex-col bg-[#222d32] text-[#b8c7ce] transition-all duration-300 ease-in-out shadow-xl select-none ${isOpen
           ? "w-64 translate-x-0"
           : "-translate-x-full lg:translate-x-0 lg:w-20"
-      }`}
+        }`}
     >
       {/* Brand Header */}
       <div className="flex items-center justify-between h-16 px-4 bg-[#1a2226] border-b border-black/30">
-        <div className="flex items-center space-x-3 overflow-hidden">
+        <div
+          onClick={() => {
+            window.location.href = "/dashboard";
+          }}
+          className="flex items-center space-x-3 overflow-hidden cursor-pointer"
+        >
           <div className="flex items-center justify-center w-10 h-10 rounded bg-[#3c8dbc] text-white font-bold text-lg shadow-sm shrink-0 overflow-hidden">
             {brand.logo ? <img src={brand.logo} alt="" className="w-full h-full object-contain bg-white" /> : "BB"}
           </div>
@@ -371,10 +375,9 @@ export default function Sidebar({ isOpen, setIsOpen }) {
                 key={item.title}
                 to={item.path}
                 className={({ isActive }) =>
-                  `flex items-center px-3 py-2.5 rounded text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-[#1e282c] text-white border-l-4 border-[#3c8dbc] font-semibold"
-                      : "text-[#b8c7ce] hover:bg-[#1e282c] hover:text-white"
+                  `flex items-center px-3 py-2.5 rounded text-sm font-medium transition-colors ${isActive
+                    ? "bg-[#1e282c] text-white border-l-4 border-[#3c8dbc] font-semibold"
+                    : "text-[#b8c7ce] hover:bg-[#1e282c] hover:text-white"
                   }`
                 }
                 title={!isOpen ? t(item.title) : undefined}
@@ -392,28 +395,25 @@ export default function Sidebar({ isOpen, setIsOpen }) {
               <button
                 type="button"
                 onClick={() => toggleMenu(item.title)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded text-sm font-medium transition-colors ${
-                  active
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded text-sm font-medium transition-colors ${active
                     ? "bg-[#1e282c] text-white border-l-4 border-[#3c8dbc]"
                     : "text-[#b8c7ce] hover:bg-[#1e282c] hover:text-white"
-                }`}
+                  }`}
                 title={!isOpen ? t(item.title) : undefined}
               >
                 <div className="flex items-center min-w-0">
                   <Icon
-                    className={`w-5 h-5 shrink-0 ${
-                      isOpen ? "mr-3" : "mx-auto"
-                    } ${item.title?.includes("Advance") ? "text-cyan-400" : ""}`}
+                    className={`w-5 h-5 shrink-0 ${isOpen ? "mr-3" : "mx-auto"
+                      } ${item.title?.includes("Advance") ? "text-cyan-400" : ""}`}
                   />
                   {isOpen && <span className="truncate">{t(item.title)}</span>}
                 </div>
                 {isOpen && (
                   <ChevronDown
-                    className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                      isExpanded
+                    className={`w-4 h-4 shrink-0 transition-transform duration-200 ${isExpanded
                         ? "rotate-180 text-white"
                         : "text-[#8aa4af]"
-                    }`}
+                      }`}
                   />
                 )}
               </button>
@@ -437,11 +437,10 @@ export default function Sidebar({ isOpen, setIsOpen }) {
                         end
                         className={({ isActive }) => {
                           const activeState = isActive || shouldHighlight;
-                          return `flex items-center px-3 py-2 rounded text-sm font-medium transition-colors ${
-                            activeState
+                          return `flex items-center px-3 py-2 rounded text-sm font-medium transition-colors ${activeState
                               ? "bg-[#1e282c] text-white border-l-[3px] border-[#3c8dbc] font-semibold"
                               : "text-[#8aa4af] hover:text-white hover:bg-black/20"
-                          }`;
+                            }`;
                         }}
                       >
                         <SubIcon className="w-3.5 h-3.5 mr-2.5 shrink-0 opacity-80" />
