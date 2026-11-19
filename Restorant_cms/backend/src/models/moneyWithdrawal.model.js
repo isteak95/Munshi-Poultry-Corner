@@ -1,0 +1,98 @@
+import mongoose from "mongoose";
+
+const moneyWithdrawalSchema = new mongoose.Schema(
+  {
+    withdrawalCode: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      index: true,
+    },
+    withdrawalDate: {
+      type: Date,
+      default: Date.now,
+      required: true,
+    },
+    referenceNo: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    accountId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Account",
+      required: true,
+      index: true,
+    },
+    accountName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    amount: {
+      type: Number,
+      required: true,
+      min: 0.01,
+    },
+    purpose: {
+      type: String,
+      default: "Owner Drawings",
+      trim: true,
+    },
+    note: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    businessType: {
+      type: String,
+      enum: ["poultry", "medicine", "both", "all"],
+      default: "both",
+      index: true,
+    },
+    createdBy: {
+      type: String,
+      default: "Administrator",
+      trim: true,
+    },
+    adminId: {
+      required: [function () { return this.isNew; }, "Company (adminId) is required"],
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true,
+    },
+    // ── Extended fields for BD Cash Memo ────────────────────────────────────
+    recipientName: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    paymentType: {
+      type: String,
+      default: "Cash",
+      trim: true,
+    },
+    warehouseId: {
+      required: [function () { return this.isNew; }, "Warehouse is required"],
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Warehouse",
+      default: null,
+      index: true,
+    },
+    warehouseName: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+  },
+  {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  }
+);
+
+export const MoneyWithdrawal = mongoose.model("MoneyWithdrawal", moneyWithdrawalSchema);
+
