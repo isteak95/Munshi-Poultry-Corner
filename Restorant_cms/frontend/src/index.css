@@ -1,0 +1,570 @@
+@import "tailwindcss";
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  
+  html, body, #root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100vh;
+    font-family: "Inter", "Hind Siliguri", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    background-color: #ecf0f5;
+    color: #222d32;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Make monetary numbers align vertically */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  /* Clean enterprise form controls */
+  input, select, textarea {
+    font-family: inherit;
+    /* rem (not px) so form controls follow the desktop density scale below (14px at a 15px root) */
+    font-size: 0.9333rem;
+  }
+}
+
+/* ==========================================================================
+   DESKTOP DENSITY SCALE - makes the ERP fit at 100% browser zoom
+   Every Tailwind size in the app (spacing, widths, paddings, font sizes) is rem based,
+   so lowering the root font size on desktop widths shrinks the sidebar, cards, tables and
+   forms together - the same effect users were getting by zooming the browser out.
+   Phones / tablets (< 1024px) keep the original 15px root. Print is not affected.
+   To make desktop bigger or smaller, change only the three font-size values below.
+   ========================================================================== */
+@media screen and (min-width: 1024px) {
+  html, body, #root {
+    font-size: 12.5px; /* 1024px - 1439px: 1366x768 and 1280px laptops */
+  }
+}
+@media screen and (min-width: 1440px) {
+  html, body, #root {
+    font-size: 13px; /* 1440px - 1699px: 1440 / 1536 / 1600 screens */
+  }
+}
+@media screen and (min-width: 1700px) {
+  html, body, #root {
+    font-size: 13.5px; /* 1700px and up: 1920x1080 and larger */
+  }
+}
+
+/* Wide tables scroll inside their own box instead of pushing the whole page sideways */
+main {
+  min-width: 0;
+}
+main .overflow-x-auto {
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Classic ERP Box / Card System */
+.erp-card {
+  background-color: #ffffff;
+  border: 1px solid #d2d6de;
+  border-radius: 4px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+}
+
+.erp-card-header {
+  border-bottom: 1px solid #f4f4f4;
+  padding: 12px 18px;
+  font-weight: 600;
+  color: #333333;
+}
+
+/* Custom Scrollbar for sidebar and tables */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.4);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.7);
+}
+
+/* ==========================================================================
+   PRINT STYLES (Ctrl + P safety net for list pages)
+   - Paper is always A4. No root font-size change: printed text keeps its SCREEN size.
+   - Tables keep their own (screen) colors, weights and sizes.
+   - Memos / vouchers (.pd-sheet) print through utils/printEngine.js: the memo is the only
+     thing printed (body.pd-print-isolate), on one A4 page.
+   ========================================================================== */
+@media print {
+  @page {
+    size: A4;
+    margin: 0mm;
+  }
+
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  html,
+  #root {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  body {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 10mm 12mm !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  /* 1. HIDE ALL APPLICATION CHROME */
+  aside,
+  nav,
+  header,
+  footer,
+  .print\:hidden,
+  [aria-label="Close sidebar overlay"],
+  button:not(.print-keep),
+  .erp-filter-panel,
+  .filter-panel,
+  input[type="search"],
+  .search-box,
+  .pagination-bar,
+  .export-toolbar,
+  .no-print {
+    display: none !important;
+  }
+
+  /* Hide Checkbox column and Action column in tables during print */
+  th:has(input[type="checkbox"]),
+  td:has(input[type="checkbox"]),
+  th.action-column,
+  td.action-column,
+  [data-print-ignore="true"] {
+    display: none !important;
+  }
+
+  /* 2. RESET LAYOUT WRAPPERS TO 100% FULL WIDTH */
+  div[class*="pl-"],
+  div[class*="lg:pl-"],
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  /* Table containers reset */
+  .overflow-x-auto,
+  .overflow-hidden,
+  .overflow-y-auto {
+    overflow: visible !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  table {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto !important;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  tfoot {
+    display: table-footer-group !important;
+  }
+
+  tr {
+    page-break-inside: avoid !important;
+    page-break-after: auto !important;
+  }
+
+  /* Plain list tables (not memos): visible cell borders on paper. No forced color / weight / size. */
+  body:not(.pd-print-isolate) th {
+    border: 1px solid #cbd5e1 !important;
+    padding: 5px 6px !important;
+  }
+  body:not(.pd-print-isolate) td {
+    border: 1px solid #e2e8f0 !important;
+    padding: 4px 6px !important;
+    vertical-align: middle !important;
+  }
+}
+
+/* ==========================================================================
+   MEMO / VOUCHER PRINT ISOLATION (utils/printEngine.js)
+   While a memo prints, body.pd-print-isolate is set and the memo carries .pd-print-root:
+   only the memo is printed (never the list page behind a modal), every wrapper around it is
+   flattened (no fixed overlay repeated on each page, no scroll box, no min-height), and the
+   page is A4 with margin 0 (the memo has its own 10mm / 12mm padding).
+   ========================================================================== */
+@media print {
+  html:has(body.pd-print-isolate),
+  body.pd-print-isolate {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  body.pd-print-isolate *:not(:has(.pd-print-root)):not(.pd-print-root):not(.pd-print-root *) {
+    display: none !important;
+  }
+
+  body.pd-print-isolate *:has(.pd-print-root) {
+    position: static !important;
+    display: block !important;
+    inset: auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+    transform: none !important;
+    animation: none !important;
+    backdrop-filter: none !important;
+    opacity: 1 !important;
+  }
+
+  /* never clip: if a memo could not be fitted it must continue on page 2, not lose its bottom */
+  body.pd-print-isolate .pd-print-root {
+    break-before: avoid !important;
+    break-after: avoid !important;
+    overflow: visible !important;
+  }
+}
+
+/* ==========================================================================
+   LEDGER STATEMENT (Customer / Supplier) - ONE COMPACT A4 PAGE
+   Active only while the statement preview is open: PartyLedgerModal adds
+   body.print-ledger-statement and injects  @page { size: A4 portrait; margin: 8mm }.
+   Everything that is not the statement (sidebar, list page, the ledger modal
+   behind it) is removed from the print flow, and the wrappers that contain the
+   statement are flattened (no fixed / min-height / overflow), so no blank or
+   half-filled second page can be produced by the app shell.
+   Row density comes from #ledger-statement-print[data-density] (normal|tight|ultra).
+   ========================================================================== */
+@media print {
+  html:has(body.print-ledger-statement),
+  body.print-ledger-statement {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  /* 1. Remove everything that neither contains nor belongs to the statement */
+  body.print-ledger-statement *:not(:has(#ledger-statement-print)):not(#ledger-statement-print):not(#ledger-statement-print *) {
+    display: none !important;
+  }
+
+  /* 2. Flatten every wrapper around the statement (fixed overlays, flex centering, scroll boxes) */
+  body.print-ledger-statement *:has(#ledger-statement-print) {
+    position: static !important;
+    display: block !important;
+    inset: auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+    transform: none !important;
+    animation: none !important;
+    backdrop-filter: none !important;
+    opacity: 1 !important;
+  }
+
+  /* 3. The statement itself */
+  body.print-ledger-statement #ledger-statement-print {
+    --ls-fs: 12px;
+    --ls-lh: 1.25;
+    --ls-py: 2.5px;
+    --ls-px: 4px;
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: var(--ls-fs) !important;
+    line-height: var(--ls-lh) !important;
+    /* never push the statement to a new page or leave a trailing blank page */
+    break-before: avoid !important;
+    break-after: avoid !important;
+    page-break-before: avoid !important;
+    page-break-after: avoid !important;
+  }
+  body.print-ledger-statement #ledger-statement-print[data-density="tight"] {
+    --ls-fs: 11px;
+    --ls-py: 1.5px;
+    --ls-px: 3px;
+  }
+  body.print-ledger-statement #ledger-statement-print[data-density="ultra"] {
+    --ls-fs: 11px;
+    --ls-py: 1px;
+    --ls-px: 2.5px;
+  }
+
+  /* compact vertical rhythm between the blocks */
+  body.print-ledger-statement #ledger-statement-print .ls-body > * {
+    margin: 0 !important;
+  }
+  body.print-ledger-statement #ledger-statement-print .ls-body > * + * {
+    margin-top: 5px !important;
+  }
+
+  /* header / banner */
+  body.print-ledger-statement #ledger-statement-print .ls-banner {
+    padding: 0 0 4px 0 !important;
+    break-inside: avoid !important;
+    break-after: avoid !important;
+  }
+  body.print-ledger-statement #ledger-statement-print .ls-banner h1 {
+    font-size: 15px !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+  }
+  body.print-ledger-statement #ledger-statement-print .ls-banner p {
+    font-size: calc(var(--ls-fs) + 0.5px) !important;
+    line-height: 1.3 !important;
+    margin: 0 !important;
+  }
+  body.print-ledger-statement #ledger-statement-print .ls-banner > div {
+    margin-top: 3px !important;
+    padding: 2px 10px !important;
+    font-size: calc(var(--ls-fs) + 1px) !important;
+    line-height: 1.25 !important;
+  }
+
+  /* party / meta box */
+  body.print-ledger-statement #ledger-statement-print .ls-party {
+    padding: 4px 8px !important;
+    gap: 2px 12px !important;
+    font-size: var(--ls-fs) !important;
+    line-height: 1.3 !important;
+    break-inside: avoid !important;
+    break-after: avoid !important;
+  }
+  body.print-ledger-statement #ledger-statement-print .ls-party p,
+  body.print-ledger-statement #ledger-statement-print .ls-party strong {
+    font-size: var(--ls-fs) !important;
+    margin: 0 !important;
+  }
+
+  /* table */
+  body.print-ledger-statement #ledger-statement-print .ls-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+    font-size: var(--ls-fs) !important;
+    line-height: var(--ls-lh) !important;
+    page-break-inside: auto !important;
+  }
+  body.print-ledger-statement #ledger-statement-print .ls-table th,
+  body.print-ledger-statement #ledger-statement-print .ls-table td {
+    padding: var(--ls-py) var(--ls-px) !important;
+    font-size: var(--ls-fs) !important;
+    line-height: var(--ls-lh) !important;
+    border: 0.5px solid #94a3b8 !important;
+    white-space: nowrap;
+  }
+  /* "Particulars", "Ref", "Method" and "Balance" may wrap so the table never grows wider than the
+     printable A4 box (a nowrap Balance column used to clip "(বাকি)" to "(ব" on the right edge). */
+  body.print-ledger-statement #ledger-statement-print .ls-table th:nth-child(4),
+  body.print-ledger-statement #ledger-statement-print .ls-table tbody td:nth-child(4),
+  body.print-ledger-statement #ledger-statement-print .ls-table th:nth-child(5),
+  body.print-ledger-statement #ledger-statement-print .ls-table tbody td:nth-child(5),
+  body.print-ledger-statement #ledger-statement-print .ls-table th:nth-child(6),
+  body.print-ledger-statement #ledger-statement-print .ls-table tbody td:nth-child(6),
+  body.print-ledger-statement #ledger-statement-print .ls-table th:nth-child(9),
+  body.print-ledger-statement #ledger-statement-print .ls-table td:nth-child(9),
+  body.print-ledger-statement #ledger-statement-print .ls-table td[colspan] {
+    white-space: normal !important;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  body.print-ledger-statement #ledger-statement-print,
+  body.print-ledger-statement #ledger-statement-print .ls-body,
+  body.print-ledger-statement #ledger-statement-print .ls-table {
+    max-width: 100% !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+  body.print-ledger-statement #ledger-statement-print .ls-table thead {
+    display: table-header-group !important;
+  }
+  /* totals row prints ONCE, at the end of the table (not repeated at the bottom of every page) */
+  body.print-ledger-statement #ledger-statement-print .ls-table tfoot {
+    display: table-row-group !important;
+  }
+  body.print-ledger-statement #ledger-statement-print .ls-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  body.print-ledger-statement #ledger-statement-print .ls-table tfoot tr {
+    break-before: avoid !important;
+  }
+
+  /* summary box + signatures: kept together, never split or orphaned on their own page */
+  body.print-ledger-statement #ledger-statement-print .ls-footer-block {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-before: avoid !important;
+  }
+  body.print-ledger-statement #ledger-statement-print .ls-summary {
+    padding: 0 !important;
+    break-inside: avoid !important;
+  }
+  body.print-ledger-statement #ledger-statement-print .ls-summary-box {
+    width: 270px !important;
+    padding: 4px 8px !important;
+    font-size: var(--ls-fs) !important;
+    line-height: 1.3 !important;
+  }
+  body.print-ledger-statement #ledger-statement-print .ls-summary-box > * {
+    margin: 0 !important;
+  }
+  body.print-ledger-statement #ledger-statement-print .ls-summary-box > * + * {
+    margin-top: 2px !important;
+  }
+  body.print-ledger-statement #ledger-statement-print .ls-summary-box .text-sm {
+    font-size: calc(var(--ls-fs) + 1px) !important;
+  }
+  body.print-ledger-statement #ledger-statement-print .ls-sign {
+    padding-top: 24px !important;
+    margin-bottom: 0 !important;
+    font-size: var(--ls-fs) !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    page-break-after: avoid !important;
+  }
+}
+
+/* ScrollTabs: one-row tab bar that scrolls sideways (see components/common/ScrollTabs.jsx) */
+.scroll-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.scroll-tabs::-webkit-scrollbar { display: none; height: 0; }
+.scroll-tabs > * { flex: 0 0 auto; scroll-snap-align: center; white-space: nowrap; }
+.scroll-tabs-fade-l { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px); mask-image: linear-gradient(to right, transparent 0, #000 28px); }
+.scroll-tabs-fade-r { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 28px); mask-image: linear-gradient(to left, transparent 0, #000 28px); }
+.scroll-tabs-fade-l.scroll-tabs-fade-r { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%); }
+
+/* ───────────────────────────── Responsive foundation ─────────────────────────────
+   TableScroll (components/common/TableScroll.jsx): the ONE wrapper for every wide table.
+   The table keeps its natural width; the container scrolls sideways (never the page). */
+.table-scroll-wrap { position: relative; max-width: 100%; min-width: 0; }
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+}
+.table-scroll > table { max-width: none; }
+.table-scroll th { white-space: nowrap; }
+/* edge shadows = "there is more to scroll" hint (only shown on the side that has hidden columns) */
+.table-scroll-shadow { position: absolute; top: 0; bottom: 0; width: 18px; pointer-events: none; opacity: 0; transition: opacity .15s; z-index: 3; }
+.table-scroll-shadow.on { opacity: 1; }
+.table-scroll-shadow-l { left: 0; background: linear-gradient(to right, rgba(15,23,42,.22), rgba(15,23,42,0)); }
+.table-scroll-shadow-r { right: 0; background: linear-gradient(to left, rgba(15,23,42,.22), rgba(15,23,42,0)); }
+/* optional sticky first column on phones (<TableScroll stickyFirst>) */
+@media (max-width: 767px) {
+  .table-scroll-sticky table th:first-child, .table-scroll-sticky table td:first-child { position: sticky; left: 0; z-index: 2; background-color: #fff; box-shadow: 1px 0 0 #e2e8f0; }
+  .table-scroll-sticky table thead th:first-child { background-color: var(--ts-head-bg, #f1f5f9); z-index: 4; box-shadow: none; }
+}
+@media print { .table-scroll-shadow { display: none; } .table-scroll { overflow: visible; } }
+
+/* In-page memos (invoice views): on a phone the sheet itself scrolls sideways instead of cutting the memo */
+@media screen and (max-width: 820px) {
+  .pd-sheet:not(.pd-print-root) { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+}
+
+/* Modals: the card always fits the screen width and scrolls inside when tall */
+@media (max-width: 640px) {
+  .fixed.inset-0.flex.items-center.justify-center { align-items: flex-start; overflow-y: auto; padding: 8px; }
+  .fixed.inset-0.flex.items-center.justify-center > div:not(.fixed):not([class*="absolute"]) { width: 100%; max-width: 100%; max-height: calc(100dvh - 16px); overflow-y: auto; margin-top: auto; margin-bottom: auto; }
+}
+/* media and form controls never exceed their container */
+img, video, canvas { max-width: 100%; height: auto; }
+main input, main select, main textarea { max-width: 100%; }
+
+@media (max-width: 767px) {
+  /* flex children may shrink below their content width (long <select> options etc.) instead of pushing the page wider */
+  main .flex-1, main .flex > select, main .flex > input { min-width: 0; }
+}

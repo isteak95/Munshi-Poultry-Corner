@@ -1,0 +1,236 @@
+import React, { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useSelector, useDispatch } from "react-redux";
+import { ArrowLeftRight, Plus, Eye, Trash2, Calendar, Warehouse, Edit2 } from "lucide-react";
+import toast from "react-hot-toast";
+import Swal from "sweetalert2";
+import ERPPageHeader from "../../components/common/ERPPageHeader.jsx";
+import ERPDataTable from "../../components/common/ERPDataTable.jsx";
+import { buildSelectFilter } from "../../components/common/tableFilters.js";
+import CreatedByCell from "../../components/common/CreatedByCell.jsx";
+import usePermissions from "../../hooks/usePermissions.js";
+import {
+  fetchStockTransfers,
+  deleteStockTransfer,
+} from "../../store/slices/inventorySlice.js";
+import StockTransferSlipModal from "./StockTransferSlipModal.jsx";
+
+export default function StockTransferList() {
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { can } = usePermissions();
+
+  const { transfers, loading } = useSelector((state) => state.inventory);
+  const { activeBusiness } = useSelector((state) => state.business);
+
+  const [selectedSlipTransfer, setSelectedSlipTransfer] = useState(null);
+
+  const loadData = () => {
+    const params = {};
+    if (activeBusiness && activeBusiness !== "all") {
+      params.businessType = activeBusiness;
+    }
+    dispatch(fetchStockTransfers(params));
+  };
+
+  useEffect(() => {
+    loadData();
+  }, [dispatch, activeBusiness]);
+
+  const handleDelete = async (row) => {
+    const res = await Swal.fire({
+      title: "স্টক স্থানান্তর বাতিল/ডিলিট করতে চান?",
+      html: `চালান কোড <b>${row.transferCode}</b> বাতিল করলে উভয় গুদামের মাল আগের অবস্থানে ফেরত নিয়ে স্টক স্বয়ংক্রিয়ভাবে রিভার্স (Reverse) করা হবে।<br/><span class="text-xs text-gray-500 mt-1 block">Are you sure you want to revert this stock transfer?</span>`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#dd4b39",
+      cancelButtonColor: "#64748b",
+      confirmButtonText: "হ্যাঁ, বাতিল ও স্টক রিভার্স করুন",
+      cancelButtonText: "বাতিল (Cancel)",
+    });
+
+    if (res.isConfirmed) {
+      try {
+        await dispatch(deleteStockTransfer(row._id)).unwrap();
+        toast.success("Stock transfer cancelled and inventory movements reversed successfully!");
+        loadData();
+      } catch (err) {
+        toast.error(err || "Failed to cancel transfer");
+      }
+    }
+  };
+
+  const columns = [
+    {
+      header: "Transfer Code",
+      accessor: "transferCode",
+      sortable: true,
+      render: (row) => (
+        <span className="font-mono text-xs font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded border border-gray-200">
+          {row.transferCode || "—"}
+        </span>
+      ),
+    },
+    {
+      header: "Date",
+      accessor: "transferDate",
+      sortable: true,
+      render: (row) => (row.transferDate ? new Date(row.transferDate).toLocaleDateString("en-GB") : "—"),
+    },
+    {
+      header: "From Warehouse (উৎস)",
+      accessor: "fromWarehouseId",
+      sortable: true,
+      render: (row) => (
+        <div className="font-semibold text-gray-800">
+          {row.fromWarehouseId?.name || row.fromWarehouseId?.warehouseName || row.fromWarehouseName || "—"}
+        </div>
+      ),
+    },
+    {
+      header: "To Warehouse (গন্তব্য)",
+      accessor: "toWarehouseId",
+      sortable: true,
+      render: (row) => (
+        <div className="font-semibold text-emerald-700">
+          {row.toWarehouseId?.name || row.toWarehouseId?.warehouseName || row.toWarehouseName || "—"}
+        </div>
+      ),
+    },
+    {
+      header: "Items Summary",
+      accessor: "items",
+      sortable: false,
+      render: (row) => {
+        if (!Array.isArray(row.items) || row.items.length === 0) return "—";
+        return (
+          <div className="space-y-0.5 text-xs">
+            {row.items.slice(0, 2).map((item, idx) => (
+              <div key={idx} className="text-gray-700">
+                • {item.itemName} <span className="font-bold">({item.quantity} {item.unit})</span>
+              </div>
+            ))}
+            {row.items.length > 2 && (
+              <span className="text-xs text-gray-500 font-semibold italic">
+                +{row.items.length - 2} more items...
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      header: "Total Qty",
+      accessor: "totalQuantity",
+      sortable: true,
+      render: (row) => (
+        <span className="px-2.5 py-1 bg-cyan-100 text-cyan-800 rounded font-bold text-xs font-mono">
+          {row.totalQuantity} Units
+        </span>
+      ),
+    },
+    {
+      header: "Created By (তৈরি করেছেন)",
+      accessor: "createdBy",
+      sortable: true,
+      render: (row) => <CreatedByCell row={row} />,
+    },
+    {
+      header: "Note",
+      accessor: "note",
+      sortable: false,
+      render: (row) => (
+        <span className="text-gray-600 text-xs truncate max-w-xs block" title={row.note}>
+          {row.note || "—"}
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <ERPPageHeader
+        title="Stock Transfer List (স্টক স্থানান্তর তালিকা)"
+        breadcrumbs={[
+          { label: "Dashboard", link: "/dashboard" },
+          { label: "Stock Transfer", link: "/stock/transfer" },
+          { label: "Stock Transfer List" },
+        ]}
+        actionButton={
+          can("stock_transfers", "add") ? (
+            <Link
+              to="/stock/transfer/create"
+              className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 bg-cyan-700 hover:bg-cyan-800 text-white text-xs font-bold rounded shadow-sm transition cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>+ New Stock Transfer</span>
+            </Link>
+          ) : null
+        }
+      />
+
+      <ERPDataTable
+        title="Warehouse Stock Transfers (গুদাম স্থানান্তর অডিট তালিকা)"
+        permissionModule="stock_transfers"
+        data={transfers}
+        filters={[
+          { key: "date", label: "Date", type: "dateRange", getValue: (r) => r.transferDate },
+          buildSelectFilter("from", "From Warehouse", transfers, (r) => r.fromWarehouseId?.name || r.fromWarehouseId?.warehouseName || r.fromWarehouseName),
+          buildSelectFilter("to", "To Warehouse", transfers, (r) => r.toWarehouseId?.name || r.toWarehouseId?.warehouseName || r.toWarehouseName),
+        ]}
+        columns={columns}
+        loading={loading}
+        renderCustomActions={(row, close) => (
+          <div className="py-1">
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                setSelectedSlipTransfer(row);
+              }}
+              className="w-full flex items-center px-3.5 py-2 text-xs text-gray-700 hover:bg-[#f4f6f9] hover:text-cyan-700 transition font-medium cursor-pointer"
+            >
+              <Eye className="w-4 h-4 mr-2.5 text-cyan-600" />
+              <span>চালান দেখুন / প্রিন্ট (View Slip)</span>
+            </button>
+            {can("stock_transfers", "edit") && (
+              <Link
+                to={`/stock/transfer/edit/${row._id}`}
+                onClick={close}
+                className="flex items-center px-3.5 py-2 text-xs text-gray-700 hover:bg-[#f4f6f9] hover:text-[#3c8dbc] transition font-medium cursor-pointer"
+              >
+                <Edit2 className="w-4 h-4 mr-2.5 text-[#3c8dbc]" />
+                <span>এডিট (Edit)</span>
+              </Link>
+            )}
+            {can("stock_transfers", "delete") && (
+              <>
+                <div className="my-1 border-t border-gray-100" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    handleDelete(row);
+                  }}
+                  className="w-full flex items-center px-3.5 py-2 text-xs text-[#dd4b39] hover:bg-rose-50 transition font-medium cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4 mr-2.5 text-[#dd4b39]" />
+                  <span>ডিলিট (Delete)</span>
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        exportFileName="stock_transfers_audit"
+      />
+
+      {/* Slip Modal */}
+      {selectedSlipTransfer && (
+        <StockTransferSlipModal
+          transfer={selectedSlipTransfer}
+          onClose={() => setSelectedSlipTransfer(null)}
+        />
+      )}
+    </div>
+  );
+}
