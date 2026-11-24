@@ -165,10 +165,20 @@ export const getBusinessSummaryReport = asyncHandler(async (req, res) => {
   let lineDiscountTotal = 0;
   let invoiceDiscountTotal = 0;
   let estimatedCostLines = 0; // legacy lines costed at the product's CURRENT purchase price
-  let uncostedSalesAmount = 0; // lines with no known cost at all (e.g. non-stock baby chicks)
-  sales.forEach((s) => {
+  let uncostedSalesAmount = 0;
+  let smallChickSalesAmount = 0;
+  // NEW: Total Small Chick selling amount
+
+
+  sales.forEach((s) => { // lines with no known cost at all (e.g. non-stock baby chicks)
     invoiceDiscountTotal += Number(s.discountOnAllAmount) || 0;
     (s.items || []).forEach((line) => {
+
+      // Small Chick full selling price
+      if (line.isBabyChick === true) {
+        smallChickSalesAmount += Number(line.totalAmount) || 0;
+      }
+
       const qty = Number(line.quantity) || 0;
       const price = Number(line.unitPrice) || 0;
       const disc = Number(line.discount) || 0;
@@ -213,6 +223,13 @@ export const getBusinessSummaryReport = asyncHandler(async (req, res) => {
   ).select("amount");
   const overallDiscountTotal = overallDiscountRows.reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
 
+  // Net Sales Calculation
+const netSales = r2(
+  totalSalesAmount -
+  totalSalesReturnAmount -
+  overallDiscountTotal
+);
+
   // 6d. Stock written off (every "Subtraction" line of a stock adjustment) valued at purchase cost
   let totalAdjustmentLossAmount = 0;
   let mortalityQty = 0;
@@ -244,12 +261,29 @@ export const getBusinessSummaryReport = asyncHandler(async (req, res) => {
     .lean();
   const bigChickRateProfit = r2(bigChickRateDocs.reduce((acc, d) => acc + voucherRateProfit(d), 0));
 
-  const netSales = r2(totalSalesAmount - totalSalesReturnAmount - overallDiscountTotal);
-  const netCOGS = r2(Math.max(0, grossCOGS - returnedCOGS));
-  const grossProfit = r2(netSales - netCOGS + bigChickRateProfit);
-  const stockLoss = r2(totalAdjustmentLossAmount);
-  const netProfit = r2(grossProfit - totalExpenseAmount - stockLoss);
-  const calculatedCOGS = netCOGS;
+
+const netCOGS = r2(Math.max(0, grossCOGS - returnedCOGS));
+const stockLoss = r2(totalAdjustmentLossAmount);
+
+smallChickSalesAmount = r2(smallChickSalesAmount);
+
+// Gross Profit after Small Chick deduction
+const grossProfit = r2(
+  netSales -
+  netCOGS +
+  bigChickRateProfit -
+  smallChickSalesAmount
+);
+
+// Net Profit after expenses and stock loss
+const netProfit = r2(
+  grossProfit -
+  totalExpenseAmount -
+  stockLoss
+);
+
+const calculatedCOGS = netCOGS;
+
 
   // 7. Customer & Supplier Dues (including openingBalance / সাবেক বাকি for 100% parity)
   const custQuery = merge(fieldBiz, txScope);
@@ -325,6 +359,7 @@ export const getBusinessSummaryReport = asyncHandler(async (req, res) => {
         costOfGoodsSold: r2(grossCOGS),
         costOfGoodsReturned: r2(returnedCOGS),
         netCostOfGoodsSold: netCOGS,
+        smallChickSalesAmount: r2(smallChickSalesAmount),
         bigChickRateProfit,
         bigChickRateProfitApplies: biz !== "medicine",
         grossProfit,
@@ -470,8 +505,8 @@ export const getStockHealthReport = asyncHandler(async (req, res) => {
       if (expiryFilter === "none" ? !!b.expiryDate : !b.expiryDate) continue;
       const daysLeft = b.expiryDate
         ? Math.round(
-            (new Date(`${bdDayString(b.expiryDate)}T00:00:00Z`) - new Date(`${todayStr}T00:00:00Z`)) / dayMs
-          )
+          (new Date(`${bdDayString(b.expiryDate)}T00:00:00Z`) - new Date(`${todayStr}T00:00:00Z`)) / dayMs
+        )
         : null;
       if (expiryFilter === "default" && daysLeft > windowDays) continue;
       if (expiryFilter === "soon7" && !(daysLeft >= 0 && daysLeft <= 7)) continue;

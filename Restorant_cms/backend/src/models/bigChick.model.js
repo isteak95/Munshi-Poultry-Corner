@@ -11,8 +11,22 @@ const bigChickRowSchema = new mongoose.Schema(
     pieces: { type: Number, default: 0, min: 0 },
     weightKg: { type: Number, default: 0, min: 0 },
     rate: { type: Number, default: 0, min: 0 }, // per KG (or per piece when weight is 0)
-    charge: { type: Number, default: 0, min: 0 }, // optional deduction / charge
-    total: { type: Number, default: 0 }, // (weight||pieces) x rate - charge  (credited to the customer)
+    charge: { type: Number, default: 0, min: 0 },
+
+// Separate deductions
+customerDeduction: {
+  type: Number,
+  default: 0,
+  min: 0,
+},
+
+buyerDeduction: {
+  type: Number,
+  default: 0,
+  min: 0,
+},
+
+total: { type: Number, default: 0 },
     // "আলাদা রেট": when ON, `rate` is the customer rate and the buyer is charged `buyerRate`.
     // OFF (default / old entries): buyer is charged `total` like before (utils/bigChickRates.js).
     separateRate: { type: Boolean, default: false },

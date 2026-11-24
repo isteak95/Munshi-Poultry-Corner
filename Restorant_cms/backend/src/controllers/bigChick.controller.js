@@ -19,8 +19,14 @@ import {
 } from "../utils/accountBalanceHelper.js";
 import { debitSupplier } from "../utils/partyTxnEngine.js";
 import { requestBusiness, bigChickBusinessCondition } from "../utils/businessFilterHelper.js";
-import { rowBuyerTotal, rowBuyerRate, rowRateProfit, hasSeparateRate } from "../utils/bigChickRates.js";
-
+import {
+  rowBuyerTotal,
+  rowBuyerRate,
+  rowRateProfit,
+  hasSeparateRate,
+  rowCustomerDeduction,
+  rowBuyerDeduction,
+} from "../utils/bigChickRates.js";
 /**
  * Big Chick (বড় মুরগি জমা) — DUAL ACCOUNTING
  *
@@ -62,55 +68,138 @@ const normalizeRows = (rawRows, { requireSupplier = true } = {}) => {
   if (!Array.isArray(rawRows) || rawRows.length === 0) {
     throw new apiError(400, "At least one Big Chick row is required");
   }
+
   const rows = [];
+
   for (const [i, r] of rawRows.entries()) {
     const pieces = num(r.pieces);
     const weightKg = num(r.weightKg);
     const rate = num(r.rate);
     const charge = num(r.charge);
+
+    const separateRate =
+      r.separateRate === true || r.separateRate === "true";
+
+    // Separate Rate ON: use independent deductions.
+    // Separate Rate OFF: keep old charge behavior.
+    const customerDeduction = separateRate
+      ? num(r.customerDeduction ?? r.charge)
+      : charge;
+
+    const buyerDeduction = separateRate
+      ? num(r.buyerDeduction ?? r.charge)
+      : charge;
+
     const description = String(r.description || "").trim();
     const note = String(r.note || "").trim();
-    const supplierId = isValidId(r.supplierId) ? String(r.supplierId) : null;
-    const isBlank = !description && !pieces && !weightKg && !rate && !charge && !note && !supplierId;
-    if (isBlank) continue; // silently skip untouched rows
+
+    const supplierId = isValidId(r.supplierId)
+      ? String(r.supplierId)
+      : null;
+
+    const isBlank =
+      !description &&
+      !pieces &&
+      !weightKg &&
+      !rate &&
+      !charge &&
+      !customerDeduction &&
+      !buyerDeduction &&
+      !note &&
+      !supplierId;
+
+    if (isBlank) continue;
+
     if (!pieces && !weightKg) {
       throw new apiError(400, `Row ${i + 1}: enter Pieces or Weight (KG)`);
     }
-    if (!rate) throw new apiError(400, `Row ${i + 1}: Rate must be greater than 0`);
-    if (requireSupplier && !supplierId) {
-      throw new apiError(400, `Row ${i + 1}: বড় মুরগি ক্রেতা নির্বাচন করুন (Big Chick Buyer is required)`);
+
+    if (!rate) {
+      throw new apiError(400, `Row ${i + 1}: Rate must be greater than 0`);
     }
+
+    if (requireSupplier && !supplierId) {
+      throw new apiError(
+        400,
+        `Row ${i + 1}: বড় মুরগি ক্রেতা নির্বাচন করুন (Big Chick Buyer is required)`
+      );
+    }
+
     const qty = weightKg > 0 ? weightKg : pieces;
-    const total = r2(r2(qty * rate) - charge);
-    if (total <= 0) throw new apiError(400, `Row ${i + 1}: row total must be greater than 0`);
-    // "আলাদা রেট": buyer charged at its own rate; Charge / Deduct applied the same way as on `total`
-    const separateRate = r.separateRate === true || r.separateRate === "true";
+
+    // Customer side total
+    const total = r2(
+      r2(qty * rate) - customerDeduction
+    );
+
+    if (total <= 0) {
+      throw new apiError(
+        400,
+        `Row ${i + 1}: customer row total must be greater than 0`
+      );
+    }
+
     let buyerRate = 0;
     let buyerTotal = total;
+
     if (separateRate) {
       buyerRate = num(r.buyerRate);
-      if (!buyerRate) throw new apiError(400, `Row ${i + 1}: ক্রেতার রেট দিন (Buyer rate must be greater than 0)`);
-      buyerTotal = r2(r2(qty * buyerRate) - charge);
-      if (buyerTotal <= 0) throw new apiError(400, `Row ${i + 1}: buyer total must be greater than 0`);
+
+      if (!buyerRate) {
+        throw new apiError(
+          400,
+          `Row ${i + 1}: ক্রেতার রেট দিন (Buyer rate must be greater than 0)`
+        );
+      }
+
+      // Buyer side total uses only buyer deduction
+      buyerTotal = r2(
+        r2(qty * buyerRate) - buyerDeduction
+      );
+
+      if (buyerTotal <= 0) {
+        throw new apiError(
+          400,
+          `Row ${i + 1}: buyer total must be greater than 0`
+        );
+      }
     }
+
     rows.push({
       description,
       pieces,
       weightKg,
       rate,
+
+      // Old field kept for backward compatibility
       charge,
+
+      // New independent deduction fields
+      customerDeduction,
+      buyerDeduction,
+
+      // Customer credit
       total,
+
       separateRate,
       buyerRate,
+
+      // Buyer debit
       buyerTotal,
+
       note,
       supplierId,
       sellDate: r.sellDate ? toBDDate(r.sellDate) : null,
     });
   }
-  if (rows.length === 0) throw new apiError(400, "At least one Big Chick row is required");
+
+  if (rows.length === 0) {
+    throw new apiError(400, "At least one Big Chick row is required");
+  }
+
   return rows;
 };
+
 
 const totalsOf = (rows) => ({
   totalPieces: r2(rows.reduce((s, r) => s + r.pieces, 0)),
@@ -373,6 +462,8 @@ export const getBigChickLines = asyncHandler(async (req, res) => {
         customerTotal: r2(r.total),
         rateProfit: rowRateProfit(r),
         charge: r.charge,
+        customerDeduction: rowCustomerDeduction(r),
+        buyerDeduction: rowBuyerDeduction(r),
         total,
         paidAmount: paid,
         memoPaidAmount: r2(memoPaidByLine.get(`${d._id}-${idx + 1}`) || 0),
@@ -528,7 +619,7 @@ export const createBigChick = asyncHandler(async (req, res) => {
     );
   } catch (err) {
     // A failed insert must never leave money on the supplier side
-    await reverseSupplierDebits(supplierApplied).catch(() => {});
+    await reverseSupplierDebits(supplierApplied).catch(() => { });
     throw asApiError(err);
   }
 
@@ -574,7 +665,7 @@ export const updateBigChick = asyncHandler(async (req, res) => {
   try {
     supplierApplied = await debitSuppliers(rows);
   } catch (err) {
-    await debitSuppliers(doc.rows.map((r) => (r.toObject ? r.toObject() : r))).catch(() => {});
+    await debitSuppliers(doc.rows.map((r) => (r.toObject ? r.toObject() : r))).catch(() => { });
     throw asApiError(err);
   }
 
