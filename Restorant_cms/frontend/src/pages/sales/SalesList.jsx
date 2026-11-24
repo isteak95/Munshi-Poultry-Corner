@@ -49,6 +49,56 @@ import {
   FileText,
   Filter,
 } from "lucide-react";
+// Products sold in this sales memo
+
+// Safely extract product name (prevents [object Object])
+const safeProductName = (value) => {
+  if (typeof value === "string" || typeof value === "number") {
+    return String(value);
+  }
+
+  if (value && typeof value === "object") {
+    return String(
+      value.nameBangla ||
+      value.name ||
+      value.title ||
+      value.productName ||
+      "নাম পাওয়া যায়নি"
+    );
+  }
+
+  return "নাম পাওয়া যায়নি";
+};
+
+// Products with their individual quantities
+const getSaleProductLines = (row) =>
+  (Array.isArray(row?.items) ? row.items : []).map((item) => {
+    const rawName =
+      item?.productName ||
+      item?.productId?.nameBangla ||
+      item?.product?.nameBangla ||
+      item?.productId?.name ||
+      item?.product?.name ||
+      item?.nameBangla ||
+      item?.name ||
+      item?.itemName ||
+      item?.description;
+
+    const productName = safeProductName(rawName);
+    const quantity = fmtQty(item?.quantity ?? item?.qty ?? 0);
+
+    return `${productName} — Qty: ${quantity}`;
+  });
+
+const saleProductNames = (row) =>
+  getSaleProductLines(row).join(" | ") || "-";
+
+// Due amount
+const saleDue = (row) =>
+  Number(row?.dueAmount ?? (
+    (Number(row?.grandTotal) || 0) -
+    (Number(row?.paidAmount) || 0)
+  ));
 
 export default function SalesList() {
   const dispatch = useDispatch();
@@ -113,6 +163,32 @@ export default function SalesList() {
     loadData();
   }, [dispatch, activeBusiness, effectiveWarehouseId, customerId, category, paymentStatus, dueFilter, startDate, endDate, debouncedSearch]);
 
+
+  // Fetch all sales matching the currently applied filters
+  const getAllFilteredSales = async () => {
+    const res = await api.get("/sales", {
+      params: {
+        businessType: activeBusiness,
+        warehouseId: effectiveWarehouseId || undefined,
+        customerId: customerId || undefined,
+        category: category !== "all" ? category : undefined,
+        paymentStatus: paymentStatus !== "all" ? paymentStatus : undefined,
+        dueFilter: dueFilter !== "all" ? dueFilter : undefined,
+        startDate: startDate || undefined,
+        endDate: endDate || undefined,
+        search: searchTerm.trim() || undefined,
+        page: 1,
+        limit: 100000,
+      },
+    });
+
+    if (Array.isArray(res.data?.data?.sales)) {
+      return res.data.data.sales;
+    }
+
+    throw new Error("Could not load filtered sales data");
+  };
+
   // Handle Search Enter
   const handleSearchKeyDown = (e) => {
     if (e.key === "Enter") {
@@ -176,66 +252,135 @@ export default function SalesList() {
     }
   };
 
-  const handleCopy = () => {
-    if (sales.length === 0) {
-      toast.error("No data to copy");
-      return;
-    }
-    const headers = ["Sales Date", "Time (BD)", "Sales Code", "Category", "Customer", "Quantity", "Total", "Paid", "Due", "Payment Status", "Created at"].join("\t");
-    const rows = sales
-      .map((r) =>
+
+  const handleCopy = async () => {
+    try {
+      const rows = await getAllFilteredSales();
+
+      if (rows.length === 0) {
+        toast.error("No data to copy");
+        return;
+      }
+
+      const headers = [
+        "Sales Date",
+        "Time (BD)",
+        "Sales Code",
+        "Category",
+        "Customer",
+        "Products",
+        "Quantity",
+        "Total",
+        "Paid",
+        "Due",
+        "Payment Status",
+        "Created at",
+      ].join("\t");
+
+      const copiedRows = rows.map((r) =>
         [
           r.salesDate ? bdDateLabel(r.salesDate) : "",
           r.salesDate ? bdTime(r.salesDate) : "",
-          r.salesCode,
+          r.salesCode || "",
           saleCategoryText(r),
-          r.customerName || "",
+          r.customerName || r.customerId?.name || "",
+          saleProductNames(r),
           saleQuantity(r),
           r.grandTotal || 0,
           r.paidAmount || 0,
-          r.dueAmount || 0,
+          saleDue(r),
           saleStatusLabel(r),
           r.createdAt ? bdDateTime(r.createdAt) : "",
         ].join("\t")
-      )
-      .join("\n");
-    navigator.clipboard.writeText(`${headers}\n${rows}`);
-    toast.success("Sales invoices copied to clipboard!");
+      );
+
+      await navigator.clipboard.writeText(
+        [headers, ...copiedRows].join("\n")
+      );
+
+      toast.success("All filtered sales copied successfully!");
+    } catch (error) {
+      console.error("Copy sales error:", error);
+      toast.error("Failed to copy sales data");
+    }
   };
 
-  const handleExportCSV = () => {
-    if (sales.length === 0) {
-      toast.error("No data to export");
-      return;
+
+
+  const handleExportCSV = async () => {
+    try {
+      const rows = await getAllFilteredSales();
+
+      if (rows.length === 0) {
+        toast.error("No data to export");
+        return;
+      }
+
+      const headers = [
+        "Sales Date",
+        "Time (BD)",
+        "Sales Code",
+        "Category",
+        "Customer",
+        "Products",
+        "Quantity",
+        "Total",
+        "Paid",
+        "Due",
+        "Payment Type",
+        "Payment Status",
+        "Created at",
+      ];
+
+      const exportRows = rows.map((r) => [
+        r.salesDate ? bdDateLabel(r.salesDate) : "",
+        r.salesDate ? bdTime(r.salesDate) : "",
+        r.salesCode || "",
+        saleCategoryText(r),
+        r.customerName || r.customerId?.name || "",
+        saleProductNames(r),
+        saleQuantity(r),
+        r.grandTotal || 0,
+        r.paidAmount || 0,
+        saleDue(r),
+        salePaymentType(r),
+        saleStatusLabel(r),
+        r.createdAt ? bdDateTime(r.createdAt) : "",
+      ]);
+
+      const csvCell = (value) =>
+        `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+      const csvContent =
+        "\uFEFF" +
+        [
+          headers.map(csvCell).join(","),
+          ...exportRows.map((row) => row.map(csvCell).join(",")),
+        ].join("\n");
+
+      const blob = new Blob([csvContent], {
+        type: "text/csv;charset=utf-8;",
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = `sales_list_${Date.now()}.csv`;
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      URL.revokeObjectURL(url);
+
+      toast.success("CSV Export downloaded!");
+    } catch (error) {
+      console.error("CSV export error:", error);
+      toast.error("Failed to export sales data");
     }
-    const headers = ["Sales Date", "Time (BD)", "Sales Code", "Category", "Customer", "Quantity", "Total", "Paid", "Due", "Payment Type", "Payment Status", "Created at"];
-    const rows = sales.map((r) => [
-      r.salesDate ? bdDateLabel(r.salesDate) : "",
-      r.salesDate ? bdTime(r.salesDate) : "",
-      r.salesCode,
-      saleCategoryText(r),
-      r.customerName || "",
-      saleQuantity(r),
-      r.grandTotal || 0,
-      r.paidAmount || 0,
-      r.dueAmount || 0,
-      salePaymentType(r),
-      saleStatusLabel(r),
-      r.createdAt ? bdDateTime(r.createdAt) : "",
-    ]);
-    const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const csvContent =
-      "data:text/csv;charset=utf-8,﻿" +
-      [headers.map(csvCell).join(","), ...rows.map((e) => e.map(csvCell).join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `sales_list_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success("CSV Export downloaded!");
   };
+
 
   // Print / PDF: a clean statement-style report built from data (never the on-screen table).
   // Header = shop name, warehouse and every applied filter; body = the COMPLETE filtered list
@@ -273,31 +418,89 @@ export default function SalesList() {
       return;
     }
 
+
     const columns = [
-      { header: "Date", accessor: "salesDate", render: (row) => (row.salesDate ? bdDateLabel(row.salesDate) : "-") },
-      { header: "Time (BD)", accessor: "salesTime", render: (row) => (row.salesDate ? bdTime(row.salesDate) : "-") },
+      {
+        header: "Date",
+        accessor: "salesDate",
+        render: (row) => (row.salesDate ? bdDateLabel(row.salesDate) : "-"),
+      },
+      {
+        header: "Time (BD)",
+        accessor: "salesTime",
+        render: (row) => (row.salesDate ? bdTime(row.salesDate) : "-"),
+      },
       { header: "Sales Code", accessor: "salesCode" },
-      { header: "Category", accessor: "categoryNames", render: (row) => saleCategoryText(row) },
-      { header: "Customer Name", accessor: "customerName", render: (row) => row.customerName || row.customerId?.name || "-" },
-      { header: "Quantity", accessor: "totalQuantity", align: "right", render: (row) => fmtQty(saleQuantity(row)) },
-      { header: "Total (৳)", accessor: "grandTotal", align: "right", render: (row) => fmtMoney(row.grandTotal) },
-      { header: "Paid (৳)", accessor: "paidAmount", align: "right", render: (row) => fmtMoney(row.paidAmount) },
-      { header: "Due (৳)", accessor: "dueAmount", align: "right", render: (row) => fmtMoney(row.dueAmount) },
-      { header: "Payment Type", accessor: "paymentType", render: (row) => salePaymentType(row) },
-      { header: "Payment Status", accessor: "paymentStatus", render: (row) => saleStatusLabel(row) },
+      {
+        header: "Category",
+        accessor: "categoryNames",
+        render: (row) => saleCategoryText(row),
+      },
+      {
+        header: "Customer Name",
+        accessor: "customerName",
+        render: (row) => row.customerName || row.customerId?.name || "-",
+      },
+      {
+        header: "Products",
+        accessor: "items",
+        render: (row) => saleProductNames(row),
+      },
+      {
+        header: "Quantity",
+        accessor: "totalQuantity",
+        align: "right",
+        render: (row) => fmtQty(saleQuantity(row)),
+      },
+      {
+        header: "Total (৳)",
+        accessor: "grandTotal",
+        align: "right",
+        render: (row) => fmtMoney(row.grandTotal),
+      },
+      {
+        header: "Paid (৳)",
+        accessor: "paidAmount",
+        align: "right",
+        render: (row) => fmtMoney(row.paidAmount),
+      },
+      {
+        header: "Due (৳)",
+        accessor: "dueAmount",
+        align: "right",
+        render: (row) => fmtMoney(saleDue(row)),
+      },
+      {
+        header: "Payment Type",
+        accessor: "paymentType",
+        render: (row) => salePaymentType(row),
+      },
+      {
+        header: "Payment Status",
+        accessor: "paymentStatus",
+        render: (row) => saleStatusLabel(row),
+      },
     ];
+
 
     const sum = (fn) => rows.reduce((acc, r) => acc + (Number(fn(r)) || 0), 0);
     // one entry per column above (the "#" column gets the "Total" label automatically)
+
     const totals = [
-      "", "", `${rows.length} memo(s)`, "", "",
-      fmtQty(sum(saleQuantity)),
-      fmtMoney(sum((r) => r.grandTotal)),
-      fmtMoney(sum((r) => r.paidAmount)),
-      fmtMoney(sum((r) => r.dueAmount)),
-      "",
-      createdAtColumn(),
+      "",                         // Date
+      "",                         // Time
+      `${rows.length} memo(s)`,   // Sales Code
+      "",                         // Category
+      "",                         // Customer
+      "",                         // Products
+      fmtQty(sum(saleQuantity)),  // Quantity
+      fmtMoney(sum((r) => r.grandTotal)), // Total
+      fmtMoney(sum((r) => r.paidAmount)), // Paid
+      fmtMoney(sum(saleDue)),     // Due
+      "",                         // Payment Type
+      "",                         // Payment Status
     ];
+
 
     const warehouseName = effectiveWarehouseId
       ? scopedWarehouses.find((w) => String(w._id) === String(effectiveWarehouseId))?.name || "Selected warehouse"
@@ -467,10 +670,10 @@ export default function SalesList() {
                 {categories
                   .filter((c, i, arr) => arr.findIndex((x) => String(x.name).trim().toLowerCase() === String(c.name).trim().toLowerCase()) === i)
                   .map((c) => (
-                  <option key={c._id} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
+                    <option key={c._id} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
               </select>
             </div>
 
@@ -656,12 +859,18 @@ export default function SalesList() {
                 <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[110px]">Sales Code</th>
                 <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[140px]">Category</th>
                 <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[180px] sm:min-w-[220px]">Customer Name</th>
+                <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[200px]">
+                  Product
+                </th>
                 <th className="py-2.5 px-4 font-semibold text-right whitespace-nowrap min-w-[90px]">Quantity</th>
                 <th className="py-2.5 px-4 font-semibold text-right whitespace-nowrap min-w-[110px]">Total (৳)</th>
                 <th className="py-2.5 px-4 font-semibold text-right whitespace-nowrap min-w-[110px]">Paid Payment (৳)</th>
+                <th className="py-2.5 px-4 font-semibold text-right whitespace-nowrap min-w-[110px]">
+                  Due Amount (৳)
+                </th>
                 <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[150px]">Payment Type</th>
                 <th className="py-2.5 px-4 font-semibold text-center whitespace-nowrap min-w-[110px]">Payment Status</th>
-                <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[90px] w-full">Created by</th>
+                <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[110px]">Created by</th>
                 <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[90px]">Created at</th>
                 <th className="py-2.5 px-4 font-semibold text-center whitespace-nowrap min-w-[100px] w-28 action-column print:hidden" data-action-col="true">Action</th>
               </tr>
@@ -669,13 +878,13 @@ export default function SalesList() {
             <tbody className="divide-y divide-gray-100">
               {salesLoading ? (
                 <tr>
-                  <td colSpan="12" className="text-center py-10 text-gray-400">
+                  <td colSpan="14" className="text-center py-10 text-gray-400">
                     Loading sales invoices...
                   </td>
                 </tr>
               ) : sales.length === 0 ? (
                 <tr>
-                  <td colSpan="12" className="text-center py-10 text-gray-400">
+                  <td colSpan="14" className="text-center py-10 text-gray-400">
                     <FileText className="w-8 h-8 mx-auto text-gray-300 mb-1" />
                     <span>No sales invoices found matching your filters.</span>
                   </td>
@@ -748,6 +957,52 @@ export default function SalesList() {
                         )}
                       </td>
 
+
+                      {/* Products Sold with Individual Quantity */}
+                      <td className="py-3 px-4 min-w-[220px] text-slate-700">
+                        <div
+                          className="flex flex-col gap-1.5"
+                          style={{ fontFamily: '"Noto Sans Bengali", sans-serif' }}
+                        >
+                          {(row.items || []).map((item, index) => {
+                            const productName =
+                              item.productName ||
+                              item.productId?.nameBangla ||
+                              item.product?.nameBangla ||
+                              item.productId?.name ||
+                              item.product?.name ||
+                              item.nameBangla ||
+                              item.name ||
+                              item.itemName ||
+                              item.description ||
+                              "নাম পাওয়া যায়নি";
+
+                            const productQty = Number(item.quantity ?? item.qty ?? 0);
+
+                            return (
+                              <div
+                                key={item._id || item.productId?._id || index}
+                                className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-cyan-400 border border-blue-200"
+                              >
+                                <span className="text-xs font-medium text-black-800 break-words">
+                                  {productName}
+                                </span>
+
+                                <span className="shrink-0 px-2 py-0.5 rounded bg-white border border-blue-200 text-blue-700 font-bold text-xs tabular-nums">
+                                  {fmtQty(productQty)}
+                                </span>
+                              </div>
+                            );
+                          })}
+
+                          {(!row.items || row.items.length === 0) && (
+                            <span className="text-slate-400">-</span>
+                          )}
+                        </div>
+                      </td>
+
+
+
                       <td className="py-3 px-4 text-right font-semibold text-slate-800 whitespace-nowrap tabular-nums text-sm min-w-[90px]">
                         {fmtQty(saleQuantity(row))}
                       </td>
@@ -759,6 +1014,13 @@ export default function SalesList() {
                       <td className="py-3 px-4 text-right font-semibold text-[#00a65a] whitespace-nowrap tabular-nums text-sm min-w-[110px]">
                         ৳{row.paidAmount?.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </td>
+                      {/* Due Amount */}
+                      <td className="py-3 px-4 text-right font-semibold text-rose-600 whitespace-nowrap tabular-nums text-sm min-w-[110px]">
+                        ৳{saleDue(row).toLocaleString(undefined, {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </td>
 
                       {/* Payment Type: "From Balance" or "<Method> / From Balance" */}
                       <td className="py-3 px-4 whitespace-nowrap text-sm min-w-[150px]">
@@ -767,11 +1029,10 @@ export default function SalesList() {
                           const instant = pt.includes(" / ");
                           return (
                             <span
-                              className={`px-2 py-0.5 rounded text-xs font-semibold border ${
-                                instant
-                                  ? "bg-sky-50 text-sky-700 border-sky-200"
-                                  : "bg-slate-50 text-slate-600 border-slate-200"
-                              }`}
+                              className={`px-2 py-0.5 rounded text-xs font-semibold border ${instant
+                                ? "bg-sky-50 text-sky-700 border-sky-200"
+                                : "bg-slate-50 text-slate-600 border-slate-200"
+                                }`}
                             >
                               {pt}
                             </span>
@@ -781,124 +1042,124 @@ export default function SalesList() {
 
                       <td className="py-3 px-4 text-center min-w-[110px]">
                         <span
-                          className={`px-2.5 py-0.5 rounded text-xs font-semibold whitespace-nowrap ${
-                            saleStatusLabel(row) === ADJUSTED_BY_RETURN
-                              ? "bg-sky-50 text-sky-700 border border-sky-300"
-                              : row.paymentStatus === "Paid"
+                          className={`px-2.5 py-0.5 rounded text-xs font-semibold whitespace-nowrap ${saleStatusLabel(row) === ADJUSTED_BY_RETURN
+                            ? "bg-sky-50 text-sky-700 border border-sky-300"
+                            : row.paymentStatus === "Paid"
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-300"
                               : row.paymentStatus === "Partial"
-                              ? "bg-amber-50 text-amber-700 border border-amber-300"
-                              : "bg-rose-50 text-rose-700 border border-rose-300"
-                          }`}
+                                ? "bg-amber-50 text-amber-700 border border-amber-300"
+                                : "bg-rose-50 text-rose-700 border border-rose-300"
+                            }`}
                         >
                           {saleStatusLabel(row)}
                         </span>
                       </td>
+
 
                       <td className="py-3 px-4 text-slate-600 whitespace-nowrap text-sm min-w-[110px]">
                         <CreatedByCell row={row} />
                       </td>
                       <td className="py-3 px-4 text-slate-600 whitespace-nowrap text-sm min-w-[110px]"><CreatedAtCell value={row.createdAt} /></td>
 
-                    {/* Action Dropdown matching sales-4.png */}
-                    <td className="py-3 px-4 text-center action-column print:hidden" data-action-col="true">
-                      <ActionDropdownPortal
-                        isOpen={openActionId === row._id}
-                        onToggle={() =>
-                          setOpenActionId(openActionId === row._id ? null : row._id)
-                        }
-                        onClose={() => setOpenActionId(null)}
-                        menuClassName="w-52"
-                      >
-                        {(close) => (
-                          <div className="py-1">
-                            {/* 1. View Invoice */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                close();
-                                navigate(`/sales/view/${row._id}`);
-                              }}
-                              className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center space-x-2 text-xs font-medium cursor-pointer"
-                            >
-                              <Eye className="w-3.5 h-3.5 text-blue-600" />
-                              <span>View Invoice</span>
-                            </button>
-
-                            {/* 2. Print Memo */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                close();
-                                window.open(`/sales/view/${row._id}?print=true`, "_blank");
-                              }}
-                              className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center space-x-2 text-xs font-medium cursor-pointer"
-                            >
-                              <Printer className="w-3.5 h-3.5 text-gray-600" />
-                              <span>Print Memo</span>
-                            </button>
-
-                            {/* 4. View Payments */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                close();
-                                setViewingPaymentsSale(row);
-                              }}
-                              className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center space-x-2 text-xs font-medium cursor-pointer"
-                            >
-                              <CreditCard className="w-3.5 h-3.5 text-indigo-600" />
-                              <span>View Payments</span>
-                            </button>
-
-                            {/* 5. Edit Sale */}
-                            {canEdit && (
+                      {/* Action Dropdown matching sales-4.png */}
+                      <td className="py-3 px-4 text-center action-column print:hidden" data-action-col="true">
+                        <ActionDropdownPortal
+                          isOpen={openActionId === row._id}
+                          onToggle={() =>
+                            setOpenActionId(openActionId === row._id ? null : row._id)
+                          }
+                          onClose={() => setOpenActionId(null)}
+                          menuClassName="w-52"
+                        >
+                          {(close) => (
+                            <div className="py-1">
+                              {/* 1. View Invoice */}
                               <button
                                 type="button"
                                 onClick={() => {
                                   close();
-                                  navigate(`/sales/edit/${row._id}`);
+                                  navigate(`/sales/view/${row._id}`);
                                 }}
                                 className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center space-x-2 text-xs font-medium cursor-pointer"
                               >
-                                <Edit className="w-3.5 h-3.5 text-amber-600" />
-                                <span>Edit Sale</span>
+                                <Eye className="w-3.5 h-3.5 text-blue-600" />
+                                <span>View Invoice</span>
                               </button>
-                            )}
 
+                              {/* 2. Print Memo */}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  close();
+                                  window.open(`/sales/view/${row._id}?print=true`, "_blank");
+                                }}
+                                className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center space-x-2 text-xs font-medium cursor-pointer"
+                              >
+                                <Printer className="w-3.5 h-3.5 text-gray-600" />
+                                <span>Print Memo</span>
+                              </button>
 
+                              {/* 4. View Payments */}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  close();
+                                  setViewingPaymentsSale(row);
+                                }}
+                                className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center space-x-2 text-xs font-medium cursor-pointer"
+                              >
+                                <CreditCard className="w-3.5 h-3.5 text-indigo-600" />
+                                <span>View Payments</span>
+                              </button>
 
-                            {/* 7. Delete Invoice (Only if canDelete) */}
-                            {canDelete && (
-                              <div className="border-t border-gray-100 pt-1 mt-1">
+                              {/* 5. Edit Sale */}
+                              {canEdit && (
                                 <button
                                   type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
+                                  onClick={() => {
                                     close();
-                                    handleDelete(row._id, row.salesCode);
+                                    navigate(`/sales/edit/${row._id}`);
                                   }}
-                                  className="w-full text-left px-4 py-2 text-rose-600 hover:bg-rose-50 flex items-center space-x-2 text-xs font-medium cursor-pointer"
+                                  className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center space-x-2 text-xs font-medium cursor-pointer"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                                  <span>Delete Invoice</span>
+                                  <Edit className="w-3.5 h-3.5 text-amber-600" />
+                                  <span>Edit Sale</span>
                                 </button>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </ActionDropdownPortal>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
+                              )}
+
+
+
+                              {/* 7. Delete Invoice (Only if canDelete) */}
+                              {canDelete && (
+                                <div className="border-t border-gray-100 pt-1 mt-1">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      close();
+                                      handleDelete(row._id, row.salesCode);
+                                    }}
+                                    className="w-full text-left px-4 py-2 text-rose-600 hover:bg-rose-50 flex items-center space-x-2 text-xs font-medium cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                                    <span>Delete Invoice</span>
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </ActionDropdownPortal>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
             {/* Footer Summary Row matching sales-4.png */}
             {sales.length > 0 && (
               <tfoot className="bg-gray-100 font-bold text-gray-900 border-t border-gray-300">
                 <tr>
-                  <td colSpan="4" className="py-3 px-3 text-right">
+                  <td colSpan="5" className="py-3 px-3 text-right">
                     Total :
                   </td>
                   <td className="py-3 px-3 text-right tabular-nums">
@@ -909,6 +1170,13 @@ export default function SalesList() {
                   </td>
                   <td className="py-3 px-3 text-right text-emerald-700">
                     ৳{sales.reduce((sum, s) => sum + (s.paidAmount || 0), 0)?.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  </td>
+                  {/* Due Amount */}
+                  <td className="py-3 px-3 text-right text-rose-700">
+                    ৳{sales.reduce((sum, s) => sum + saleDue(s), 0).toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
                   </td>
                   <td colSpan="5"></td>
                 </tr>

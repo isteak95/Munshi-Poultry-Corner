@@ -178,8 +178,23 @@ export const PRINT_DOC_CSS = `
 }
 .pd-brand-bn { font-size: max(11px, calc(32px * var(--pd-hk))); font-weight: 700; color: #0f172a; line-height: 1.2; }
 .pd-brand-en { font-size: max(11px, calc(17px * var(--pd-hk))); font-weight: 700; color: #334155; letter-spacing: .5px; margin-top: 1px; }
-.pd-brand-line { font-size: max(11px, calc(12.5px * var(--pd-hk))); font-weight: 600; color: #475569; margin-top: 2px; }
-.pd-brand-line.strong { font-weight: 700; color: #1e293b; }
+
+.pd-brand-line {
+  font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif;
+  font-size: max(13px, calc(16px * var(--pd-hk)));
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.6;
+  margin-top: 4px;
+  letter-spacing: 0;
+}
+
+.pd-brand-line.strong {
+  font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif;
+  font-weight: 700;
+  color: #0f172a;
+}
+
 .pd-doc-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 .pd-doc-pill { background: var(--pd-accent, #0f172a); color: #fff; font-weight: 700; font-size: max(11px, calc(14px * var(--pd-hk))); letter-spacing: .6px; text-transform: uppercase; padding: 6px 18px; border-radius: 999px; }
 .pd-doc-meta { text-align: right; font-size: max(11px, calc(12.5px * var(--pd-hk))); font-weight: 600; color: #334155; line-height: 1.5; }
@@ -202,8 +217,8 @@ export const PRINT_DOC_CSS = `
 .pd-totals .pd-row { font-weight: 600; }
 .pd-grand { font-size: var(--pd-fs-lg); font-weight: 600; }
 .pd-grand-val { font-size: var(--pd-fs-xl); font-weight: 600; }
-.pd-words { font-size: var(--pd-fs-md); font-weight: 700; }
-.pd-box-title { font-size: var(--pd-fs-md); font-weight: 700; }
+.pd-words { font-size: var(--pd-fs-md); font-weight: 700; margin-top: 4px; }
+.pd-box-title { font-size: var(--pd-fs-md); font-weight: 700; margin-top: 10px; }
 .pd-final { font-size: var(--pd-fs-md); font-weight: 700; }
 .pd-note { font-size: var(--pd-fs); }
 .pd-amount { font-size: var(--pd-fs-2xl); font-weight: 700; }
@@ -368,7 +383,7 @@ export function buildDocFooterHtml({ type = "deposit", code = "", signatures, cr
     <div class="pd-sigs ${sigs.length === 2 ? "two" : ""}">
       ${sigs.map((s) => `<div><div class="pd-sig-line">${escapeHtmlStr(s)}</div></div>`).join("")}
     </div>
-    <div class="pd-thanks">Thank you for your business${isBn ? `<span class="pd-thanks-sub">ধন্যবাদ, আবার আসবেন</span>` : ""}</div>
+    <div class="font-neco text-3xl text-black text-center">Thank you for your business${isBn ? `<span class="font-neco text-3xl text-black text-center">ধন্যবাদ, আবার আসবেন</span>` : ""}</div>
     <div class="pd-strip">
       <span>${escapeHtmlStr(PRINT_BRAND.system)} • ${escapeHtmlStr(t.en)}${code ? ` • ${escapeHtmlStr(code)}` : ""}</span>
       <span>${isBn ? "প্রিন্ট (BD):" : "Printed (BD):"} ${escapeHtmlStr(bdNowStamp())}</span>

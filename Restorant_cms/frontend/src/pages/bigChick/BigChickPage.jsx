@@ -28,14 +28,43 @@ const fmtNum = (n) => r2(n).toLocaleString("en-BD", { maximumFractionDigits: 2 }
 // Amount = (KG if entered, otherwise Pieces) x Rate - optional charge/deduction
 const rowQty = (r) => (num(r.weightKg) > 0 ? num(r.weightKg) : num(r.pieces));
 // Customer amount (credited to the customer)
-const rowTotal = (r) => r2(rowQty(r) * num(r.rate) - num(r.charge));
-// "আলাদা রেট": the buyer is charged its own rate; Charge / Deduct is taken off exactly like on the customer side
-const rowBuyerTotal = (r) => (r.separateRate ? r2(rowQty(r) * num(r.buyerRate) - num(r.charge)) : rowTotal(r));
-const rowProfit = (r) => (r.separateRate ? r2(rowQty(r) * (num(r.buyerRate) - num(r.rate))) : 0);
+// Customer Deduction
+const customerDeduction = (r) =>
+  r.separateRate ? num(r.customerDeduction) : num(r.charge);
+
+// Buyer Deduction
+const buyerDeduction = (r) =>
+  r.separateRate ? num(r.buyerDeduction) : num(r.charge);
+
+// Customer Total
+const rowTotal = (r) =>
+  r2(rowQty(r) * num(r.rate) - customerDeduction(r));
+
+// Buyer Total
+const rowBuyerTotal = (r) =>
+  r.separateRate
+    ? r2(rowQty(r) * num(r.buyerRate) - buyerDeduction(r))
+    : rowTotal(r);
+
+// Profit
+const rowProfit = (r) =>
+  r.separateRate ? r2(rowBuyerTotal(r) - rowTotal(r)) : 0;
 
 let rowSeq = 0;
-const newRow = (supplierId = "", sellDate = "") => ({ key: `r${++rowSeq}`, supplierId, sellDate, description: "", pieces: "", weightKg: "", rate: "", separateRate: false, buyerRate: "", charge: "", note: "" });
-const isBlankRow = (r) => !r.description && !r.pieces && !r.weightKg && !r.rate && !r.buyerRate && !r.charge && !r.note;
+const newRow = (supplierId = "", sellDate = "") => ({
+  key: `r${++rowSeq}`, supplierId, sellDate, description: "", pieces: "", weightKg: "", rate: "", customerDeduction: "",
+  buyerDeduction: "", separateRate: false, buyerRate: "", charge: "", note: ""
+});
+const isBlankRow = (r) =>
+  !r.description &&
+  !r.pieces &&
+  !r.weightKg &&
+  !r.rate &&
+  !r.buyerRate &&
+  !r.charge &&
+  !r.customerDeduction &&
+  !r.buyerDeduction &&
+  !r.note;
 
 const COLS = ["description", "pieces", "weightKg", "rate", "charge", "note"];
 
@@ -48,8 +77,8 @@ const supplierBalance = (sup) => {
   return due > 0.004
     ? { text: money(due), tag: "বাকি (Due)", cls: "text-rose-700" }
     : advance > 0.004
-    ? { text: money(advance), tag: "ব্যালেন্স (Balance)", cls: "text-emerald-700" }
-    : { text: money(0), tag: "পরিশোধিত (Settled)", cls: "text-slate-600" };
+      ? { text: money(advance), tag: "ব্যালেন্স (Balance)", cls: "text-emerald-700" }
+      : { text: money(0), tag: "পরিশোধিত (Settled)", cls: "text-slate-600" };
 };
 
 const inputCls =
@@ -170,8 +199,7 @@ export default function BigChickPage() {
       t.rows += 1;
       t.pieces += num(r.pieces);
       t.kg += num(r.weightKg);
-      t.charge += num(r.charge);
-      t.grand += rowTotal(r);
+      t.charge += customerDeduction(r) + (r.separateRate ? buyerDeduction(r) : 0); t.grand += rowTotal(r);
       t.buyer += rowBuyerTotal(r);
       t.profit += rowProfit(r);
       if (r.separateRate) t.separate += 1;
@@ -251,6 +279,8 @@ export default function BigChickPage() {
         separateRate: Boolean(r.separateRate) && Number(r.buyerRate) > 0,
         buyerRate: r.separateRate && r.buyerRate ? r.buyerRate : "",
         charge: r.charge || "",
+        customerDeduction: r.customerDeduction ?? r.charge ?? "",
+        buyerDeduction: r.buyerDeduction ?? r.charge ?? "",
         note: r.note || "",
       }))
     );
@@ -280,63 +310,120 @@ export default function BigChickPage() {
     if (editId) setSearchParams({}, { replace: true });
   };
 
-  const handleSave = async () => {
-    if (!warehouseId) return toast.error("Please select a warehouse");
-    if (!customerId) return toast.error("Please select a customer");
-    if (totals.rows === 0) return toast.error("Add at least one Big Chick row");
-    const noSup = rows.findIndex((r) => !isBlankRow(r) && !r.supplierId);
-    if (noSup >= 0) return toast.error(`Row ${noSup + 1}: বড় মুরগি ক্রেতা নির্বাচন করুন (select a Big Chick Buyer)`);
-    const bad = rows.findIndex((r) => !isBlankRow(r) && (rowTotal(r) <= 0 || (!num(r.pieces) && !num(r.weightKg)) || !num(r.rate)));
-    if (bad >= 0) return toast.error(`Row ${bad + 1}: enter Pieces or KG, a Rate, and make sure the total is above 0`);
-    const badBuyer = rows.findIndex((r) => !isBlankRow(r) && r.separateRate && (!num(r.buyerRate) || rowBuyerTotal(r) <= 0));
-    if (badBuyer >= 0) return toast.error(`Row ${badBuyer + 1}: আলাদা রেট — ক্রেতার রেট দিন (enter a Buyer rate; buyer total must be above 0)`);
-    if (totals.grand <= 0) return toast.error("Grand total must be greater than 0");
 
-    const payload = {
-      bigChickDate: date,
-      warehouseId,
-      customerId,
-      note,
-      rows: rows.filter((r) => !isBlankRow(r)).map((r) => ({
-        supplierId: r.supplierId || null,
-        sellDate: r.sellDate || date,
-        description: r.description,
-        pieces: num(r.pieces),
-        weightKg: num(r.weightKg),
-        rate: num(r.rate),
-        separateRate: Boolean(r.separateRate),
-        buyerRate: r.separateRate ? num(r.buyerRate) : 0,
-        charge: num(r.charge),
-        note: r.note,
-      })),
-    };
+const handleSave = async () => {
+  if (!warehouseId) return toast.error("Please select a warehouse");
+  if (!customerId) return toast.error("Please select a customer");
+  if (totals.rows === 0) return toast.error("Add at least one Big Chick row");
 
-    setSaving(true);
-    try {
-      const res = editing ? await api.put(`/big-chick/${editing._id}`, payload) : await api.post("/big-chick", payload);
-      const saved = res.data?.data;
-      dispatch(fetchCustomers({ businessType: "all", limit: 2000, warehouseId }));
-      refreshLiveCustomer(customerId);
-      loadBcSuppliers();
-      const wasEditing = Boolean(editing);
-      finishEdit();
-      const ask = await Swal.fire({
-        icon: "success",
-        title: editing ? "Updated!" : "Saved!",
-        html: `<b>${saved?.bigChickCode || ""}</b> — ${money(saved?.grandTotal)} কাস্টমারের ব্যালেন্সে জমা হয়েছে।`,
-        showCancelButton: true,
-        confirmButtonText: "🖨️ Print Voucher",
-        cancelButtonText: "Close",
-        confirmButtonColor: "#b45309",
-      });
-      if (ask.isConfirmed && saved) printVoucher(saved);
-      if (wasEditing) navigate("/big-chick/entries");
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to save Big Chick");
-    } finally {
-      setSaving(false);
-    }
+  const noSup = rows.findIndex((r) => !isBlankRow(r) && !r.supplierId);
+  if (noSup >= 0)
+    return toast.error(`Row ${noSup + 1}: বড় মুরগি ক্রেতা নির্বাচন করুন`);
+
+  const bad = rows.findIndex(
+    (r) =>
+      !isBlankRow(r) &&
+      (rowTotal(r) <= 0 ||
+        (!num(r.pieces) && !num(r.weightKg)) ||
+        !num(r.rate))
+  );
+  if (bad >= 0)
+    return toast.error(`Row ${bad + 1}: Please check Pieces, KG and Rate`);
+
+  const badBuyer = rows.findIndex(
+    (r) =>
+      !isBlankRow(r) &&
+      r.separateRate &&
+      (!num(r.buyerRate) || rowBuyerTotal(r) <= 0)
+  );
+  if (badBuyer >= 0)
+    return toast.error(`Row ${badBuyer + 1}: Buyer rate is required`);
+
+  if (totals.grand <= 0)
+    return toast.error("Grand total must be greater than 0");
+
+  const payload = {
+    bigChickDate: date,
+    warehouseId,
+    customerId,
+    note,
+    rows: rows.filter((r) => !isBlankRow(r)).map((r) => ({
+      supplierId: r.supplierId || null,
+      sellDate: r.sellDate || date,
+      description: r.description,
+      pieces: num(r.pieces),
+      weightKg: num(r.weightKg),
+      rate: num(r.rate),
+      separateRate: Boolean(r.separateRate),
+      buyerRate: r.separateRate ? num(r.buyerRate) : 0,
+      charge: num(r.charge),
+      customerDeduction: r.separateRate
+        ? num(r.customerDeduction)
+        : num(r.charge),
+      buyerDeduction: r.separateRate
+        ? num(r.buyerDeduction)
+        : num(r.charge),
+      note: r.note,
+    })),
   };
+
+  const wasEditing = Boolean(editing);
+  let saved;
+
+  setSaving(true);
+
+  // STEP 1: Save / Update only
+  try {
+    const res = wasEditing
+      ? await api.put(`/big-chick/${editing._id}`, payload)
+      : await api.post("/big-chick", payload);
+
+    saved = res.data?.data;
+
+    if (!saved) {
+      throw new Error("Saved record was not returned by the server");
+    }
+  } catch (err) {
+    toast.error(
+      err.response?.data?.message || err.message || "Failed to save Big Chick"
+    );
+    setSaving(false);
+    return;
+  }
+
+  setSaving(false);
+
+  // STEP 2: Refresh data
+  dispatch(fetchCustomers({ businessType: "all", limit: 2000, warehouseId }));
+  refreshLiveCustomer(customerId);
+  loadBcSuppliers();
+
+  finishEdit();
+
+  // STEP 3: Ask whether to print
+  const ask = await Swal.fire({
+    icon: "success",
+    title: wasEditing ? "Updated!" : "Saved!",
+    html: `<b>${saved.bigChickCode || ""}</b> — ${money(saved.grandTotal)} কাস্টমারের ব্যালেন্সে জমা হয়েছে।`,
+    showCancelButton: true,
+    confirmButtonText: "🖨️ Print Voucher",
+    cancelButtonText: "Close",
+    confirmButtonColor: "#b45309",
+  });
+
+  // STEP 4: Print separately (must not be treated as Save)
+  if (ask.isConfirmed) {
+    try {
+      printVoucher(saved);
+    } catch (printError) {
+      console.error("Big Chick voucher print error:", printError);
+      toast.error("Voucher print failed. Please check the print settings.");
+    }
+  }
+
+  if (wasEditing) navigate("/big-chick/entries");
+};
+
 
   // customer dropdown (filtered by the small search box)
   const customerOptions = useMemo(() => {
@@ -628,6 +715,59 @@ export default function BigChickPage() {
                               </td>
                             );
                           }
+                          if (c === "charge") {
+                            return (
+                              <td key={c} className="px-1.5 py-1.5">
+                                {r.separateRate ? (
+                                  <div className="space-y-1">
+                                    {/* Customer Deduction */}
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      step="any"
+                                      inputMode="decimal"
+                                      value={r.customerDeduction}
+                                      onChange={(e) =>
+                                        updateRow(r.key, "customerDeduction", e.target.value)
+                                      }
+                                      placeholder="Customer"
+                                      title="Customer Deduction"
+                                      className={`${inputCls} text-right font-mono border-amber-300`}
+                                    />
+
+                                    {/* Buyer Deduction */}
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      step="any"
+                                      inputMode="decimal"
+                                      value={r.buyerDeduction}
+                                      onChange={(e) =>
+                                        updateRow(r.key, "buyerDeduction", e.target.value)
+                                      }
+                                      placeholder="Buyer"
+                                      title="Buyer Deduction"
+                                      className={`${inputCls} text-right font-mono border-indigo-300 bg-indigo-50`}
+                                    />
+                                  </div>
+                                ) : (
+                                  <input
+                                    data-cell={`${i}-${ci}`}
+                                    type="number"
+                                    min="0"
+                                    step="any"
+                                    inputMode="decimal"
+                                    value={r.charge}
+                                    onChange={(e) => updateRow(r.key, "charge", e.target.value)}
+                                    onKeyDown={(e) => handleCellKey(e, i, ci)}
+                                    placeholder="Charge / Deduct"
+                                    className={`${inputCls} text-right font-mono`}
+                                  />
+                                )}
+                              </td>
+                            );
+                          }
+
                           return (
                             <td key={c} className="px-1.5 py-1.5">
                               <input

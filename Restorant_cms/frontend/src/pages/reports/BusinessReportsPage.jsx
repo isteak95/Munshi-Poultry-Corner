@@ -104,8 +104,8 @@ export default function BusinessReportsPage() {
       activeTab === "pnl"
         ? "লাভ-ক্ষতি ও আর্থিক বিবরণী (Profit & Loss Statement)"
         : activeTab === "due"
-        ? "বকেয়া ও হালখাতা রিপোর্ট (Parties Dues Ledger)"
-        : "মজুত ও মেয়াদোত্তীর্ণ পণ্য রিপোর্ট (Stock Health & Expiry)";
+          ? "বকেয়া ও হালখাতা রিপোর্ট (Parties Dues Ledger)"
+          : "মজুত ও মেয়াদোত্তীর্ণ পণ্য রিপোর্ট (Stock Health & Expiry)";
 
     printCleanElement(reportRef.current, {
       title: tabName,
@@ -218,12 +218,11 @@ export default function BusinessReportsPage() {
               type="button"
               data-active={startDate === todayBD() && endDate === todayBD()}
               onClick={() => handlePresetDate("today")}
-              className={`px-2.5 py-1 text-xs font-semibold rounded ${
-                startDate === todayBD() &&
+              className={`px-2.5 py-1 text-xs font-semibold rounded ${startDate === todayBD() &&
                 endDate === todayBD()
-                  ? "bg-white text-blue-600 shadow-xs"
-                  : "text-gray-600 hover:text-gray-900"
-              }`}
+                ? "bg-white text-blue-600 shadow-xs"
+                : "text-gray-600 hover:text-gray-900"
+                }`}
             >
               আজ (Today)
             </button>
@@ -245,11 +244,10 @@ export default function BusinessReportsPage() {
               type="button"
               data-active={!startDate && !endDate}
               onClick={() => handlePresetDate("all")}
-              className={`px-2.5 py-1 text-xs font-semibold rounded ${
-                !startDate && !endDate
-                  ? "bg-white text-blue-600 shadow-xs"
-                  : "text-gray-600 hover:text-gray-900"
-              }`}
+              className={`px-2.5 py-1 text-xs font-semibold rounded ${!startDate && !endDate
+                ? "bg-white text-blue-600 shadow-xs"
+                : "text-gray-600 hover:text-gray-900"
+                }`}
             >
               সর্বমোট (All Time)
             </button>
@@ -328,9 +326,8 @@ export default function BusinessReportsPage() {
           <div className="bg-white p-3.5 rounded-lg border border-gray-200 shadow-xs">
             <p className="text-xs font-semibold text-gray-500">খাঁটি লাভ (Net Profit)</p>
             <h3
-              className={`text-xl font-bold mt-1 font-mono ${
-                (pnl.netProfit || 0) >= 0 ? "text-emerald-700" : "text-rose-600"
-              }`}
+              className={`text-xl font-bold mt-1 font-mono ${(pnl.netProfit || 0) >= 0 ? "text-emerald-700" : "text-rose-600"
+                }`}
             >
               ৳{(pnl.netProfit || 0).toLocaleString()}
             </h3>
@@ -347,11 +344,10 @@ export default function BusinessReportsPage() {
               type="button"
               data-active={activeTab === "pnl"}
               onClick={() => setActiveTab("pnl")}
-              className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer ${
-                activeTab === "pnl"
-                  ? "border-[#3c8dbc] text-[#3c8dbc] bg-white"
-                  : "border-transparent text-gray-500 hover:text-gray-700"
-              }`}
+              className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer ${activeTab === "pnl"
+                ? "border-[#3c8dbc] text-[#3c8dbc] bg-white"
+                : "border-transparent text-gray-500 hover:text-gray-700"
+                }`}
             >
               <TrendingUp className="w-4 h-4" />
               ১. লাভ-ক্ষতি হিসাব বিবরণী (Profit & Loss)
@@ -360,11 +356,10 @@ export default function BusinessReportsPage() {
               type="button"
               data-active={activeTab === "due"}
               onClick={() => setActiveTab("due")}
-              className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer ${
-                activeTab === "due"
-                  ? "border-[#3c8dbc] text-[#3c8dbc] bg-white"
-                  : "border-transparent text-gray-500 hover:text-gray-700"
-              }`}
+              className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer ${activeTab === "due"
+                ? "border-[#3c8dbc] text-[#3c8dbc] bg-white"
+                : "border-transparent text-gray-500 hover:text-gray-700"
+                }`}
             >
               <DollarSign className="w-4 h-4" />
               ২. গ্রাহক ও মহাজন বাকি খাতা (Dues Ledger)
@@ -373,11 +368,10 @@ export default function BusinessReportsPage() {
               type="button"
               data-active={activeTab === "stock"}
               onClick={() => setActiveTab("stock")}
-              className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer ${
-                activeTab === "stock"
-                  ? "border-[#3c8dbc] text-[#3c8dbc] bg-white"
-                  : "border-transparent text-gray-500 hover:text-gray-700"
-              }`}
+              className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer ${activeTab === "stock"
+                ? "border-[#3c8dbc] text-[#3c8dbc] bg-white"
+                : "border-transparent text-gray-500 hover:text-gray-700"
+                }`}
             >
               <AlertTriangle className="w-4 h-4" />
               ৩. স্টক স্বাস্থ্য ও মেয়াদোত্তীর্ণ এলার্ট (Stock Health)
@@ -472,11 +466,26 @@ export default function BusinessReportsPage() {
                         </td>
                         <td></td>
                         <td
-                          className={`py-2.5 px-4 text-right font-mono font-bold ${
-                            (pnl.bigChickRateProfit || 0) < 0 ? "text-rose-600" : "text-emerald-700"
-                          }`}
+                          className={`py-2.5 px-4 text-right font-mono font-bold ${(pnl.bigChickRateProfit || 0) < 0 ? "text-rose-600" : "text-emerald-700"
+                            }`}
                         >
                           {(pnl.bigChickRateProfit || 0) < 0 ? "−" : ""}৳{Math.abs(pnl.bigChickRateProfit || 0).toLocaleString()}
+                        </td>
+                      </tr>
+                    )}
+                    {Number(pnl?.smallChickSalesAmount || 0) > 0 && (
+                      <tr className="bg-rose-50 border-y border-rose-200">
+                        <td className="py-2.5 px-4 pl-8 text-rose-700 font-semibold">
+                          বাদ:ছোট বাচ্চা বিক্রয় কর্তন (Less Small Chick Sales)
+                          <span className="block text-[11px] font-normal text-rose-500">
+                            সম্পূর্ণ বিক্রয়মূল্য বাদ (Full Selling Price Deduction)
+                          </span>
+                        </td>
+
+                        <td></td>
+
+                        <td className="py-2.5 px-4 text-right font-mono font-bold text-rose-700">
+                          −৳{Number(pnl?.smallChickSalesAmount || 0).toLocaleString("en-BD")}
                         </td>
                       </tr>
                     )}
@@ -515,6 +524,8 @@ export default function BusinessReportsPage() {
                       </td>
                     </tr>
 
+
+
                     {/* Net Profit */}
                     <tr className="bg-blue-100/80 font-bold text-gray-900 text-sm border-t-2 border-blue-400">
                       <td className="py-3.5 px-4 uppercase">খাঁটি নিট লাভ / ক্ষতি (Net Profit / Loss)</td>
@@ -522,9 +533,8 @@ export default function BusinessReportsPage() {
                         প্রফিট মার্জিন: {pnl.netMarginPercentage || 0}%
                       </td>
                       <td
-                        className={`py-3.5 px-4 text-right font-mono font-bold text-base ${
-                          (pnl.netProfit || 0) >= 0 ? "text-emerald-800" : "text-rose-700"
-                        }`}
+                        className={`py-3.5 px-4 text-right font-mono font-bold text-base ${(pnl.netProfit || 0) >= 0 ? "text-emerald-800" : "text-rose-700"
+                          }`}
                       >
                         ৳{(pnl.netProfit || 0).toLocaleString()}
                       </td>

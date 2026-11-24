@@ -1,3 +1,9 @@
+@import url('https://api.fontshare.com/v2/css?f[]=neco@400,500,700,900&display=swap');
+
+.font-neco {
+  font-family: 'Neco', serif;
+}
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @layer base {
@@ -567,4 +573,11 @@ main input, main select, main textarea { max-width: 100%; }
 @media (max-width: 767px) {
   /* flex children may shrink below their content width (long <select> options etc.) instead of pushing the page wider */
   main .flex-1, main .flex > select, main .flex > input { min-width: 0; }
+}
+
+select {
+  text-indent: 0 !important;
+  letter-spacing: normal !important;
+  font-kerning: auto;
+  direction: ltr;
 }

@@ -300,8 +300,8 @@ function buildHtmlFromDom(tableEl) {
       th.className = th.className.includes("text-right")
         ? "text-right"
         : th.className.includes("text-center")
-        ? "text-center"
-        : "text-left";
+          ? "text-center"
+          : "text-left";
     }
   });
 
@@ -319,8 +319,8 @@ function buildHtmlFromDom(tableEl) {
         td.className = td.className.includes("text-right")
           ? "text-right tabular-nums"
           : td.className.includes("text-center")
-          ? "text-center"
-          : "text-left";
+            ? "text-center"
+            : "text-left";
       }
     });
   });
@@ -353,14 +353,14 @@ export function printCleanTable({
   const metaHtml =
     Array.isArray(metaLines) && metaLines.length > 0
       ? `<div class="report-filters">${metaLines
-          .filter((m) => m && m.label)
-          .map(
-            (m) =>
-              `<div class="report-filter"><span class="rf-label">${escapeHtml(m.label)}:</span> <span class="rf-value">${escapeHtml(
-                m.value === undefined || m.value === null || m.value === "" ? "-" : String(m.value)
-              )}</span></div>`
-          )
-          .join("")}</div>`
+        .filter((m) => m && m.label)
+        .map(
+          (m) =>
+            `<div class="report-filter"><span class="rf-label">${escapeHtml(m.label)}:</span> <span class="rf-value">${escapeHtml(
+              m.value === undefined || m.value === null || m.value === "" ? "-" : String(m.value)
+            )}</span></div>`
+        )
+        .join("")}</div>`
       : "";
 
   let tableHtml = "";
@@ -490,17 +490,20 @@ export function printCleanTable({
       margin: 0;
     }
 
-    .report-subtitle {
-      font-size: 11px;
-      color: #475569;
-      margin-top: 1px;
-    }
+.report-subtitle {
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  margin-top: 2px;
+}
 
-    .print-date {
-      font-size: 11px;
-      color: #94a3b8;
-      margin-top: 2px;
-    }
+.print-date {
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  margin-top: 3px;
+  margin-left: 3px;
+}
 
     /* Statement header: shop / warehouse / applied filters */
     .report-filters {
@@ -530,19 +533,30 @@ export function printCleanTable({
       display: table-header-group;
     }
 
-    table.clean-table tfoot {
-      display: table-footer-group;
-    }
+ table.clean-table tfoot {
+  display: table-row-group !important;
+}
 
-    table.clean-table tr {
-      page-break-inside: avoid;
-      page-break-after: auto;
-    }
+table.clean-table tfoot tr {
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+}
+
+   table.clean-table tr {
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+  page-break-after: auto;
+}
+
+table.clean-table tbody tr {
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+}
 
     table.clean-table th {
       background-color: #f1f5f9 !important;
       color: #334155 !important;
-      font-weight: 600 !important;
+      font-weight: 700 !important;
       font-size: 11.5px !important;
       padding: 6px 7px !important;
       border: 1px solid #cbd5e1 !important;
@@ -557,6 +571,7 @@ export function printCleanTable({
       padding: 4.5px 7px !important;
       border: 1px solid #e2e8f0 !important;
       font-size: 11px !important;
+      font-weight: 700 !important;
       color: #1e293b !important;
       vertical-align: middle !important;
     }
@@ -633,15 +648,7 @@ export function printCleanTable({
   </style>
 </head>
 <body>
-  <div class="report-container">
-    ${repeatedHeader ? "" : headerHtml + metaHtml}
-    ${tableWithHeader}
-
-    <div class="report-footer">
-      <span>${escapeHtml(PRINT_BRAND.system)} • ${escapeHtml(title)}</span>
-      <span>${isBn ? "প্রিন্ট:" : "Printed:"} ${escapeHtml(currentDate)}</span>
-    </div>
-  </div>
+${tableWithHeader}
 </body>
 </html>`;
 
@@ -744,13 +751,14 @@ export function printCleanElement(element, options = {}) {
       text-align: right;
     }
 
-    .report-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: #0369a1;
-      text-transform: uppercase;
-      margin: 0;
-    }
+.report-title {
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  color: #0369a1 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin: 0;
+}
 
     .print-date {
       font-size: 9.5px;
@@ -884,6 +892,7 @@ export function printA4Memo({
   lineColumns = null, // [{ label, key, align }] -> custom multi-row table (e.g. Big Chick)
   lineTotals = null, // optional footer cells aligned with lineColumns
 }) {
+
   const isBn = (localStorage.getItem("erp_lang") || "bn") === "bn";
 
   const amtStr = Number(amount || 0).toLocaleString("en-BD", {
@@ -959,22 +968,21 @@ export function printA4Memo({
               .join("")}</tr>`
         )
         .join("")}</tbody>
-      ${
-        lineTotals
-          ? `<tfoot><tr style="background:#f8fafc;font-weight:700;">${lineColumns
-              .map(
-                (c, i) =>
-                  `<td style="padding:6px 8px;border-top:2px solid #cbd5e1;text-align:${c.align || "left"};">${escapeHtml(lineTotals[i] ?? "")}</td>`
-              )
-              .join("")}</tr></tfoot>`
-          : ""
+      ${lineTotals
+        ? `<tfoot><tr style="background:#f8fafc;font-weight:700;">${lineColumns
+          .map(
+            (c, i) =>
+              `<td style="padding:6px 8px;border-top:2px solid #cbd5e1;text-align:${c.align || "left"};">${escapeHtml(lineTotals[i] ?? "")}</td>`
+          )
+          .join("")}</tr></tfoot>`
+        : ""
       }</table>`
       : "";
 
   const linesHtml = customLinesHtml
     ? customLinesHtml
     : lines.length
-    ? `<table class="pd-items" style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;margin-bottom:12px;">
+      ? `<table class="pd-items" style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;margin-bottom:12px;">
       <thead><tr style="background:#f1f5f9;">
         <th style="padding:5px 8px;text-align:left;">পণ্য (Product)</th>
         <th style="padding:5px 8px;text-align:right;">পরিমাণ</th>
@@ -991,13 +999,13 @@ export function printA4Memo({
         <td style="padding:5px 8px;border-bottom:1px solid #f1f5f9;">${escapeHtml(l.note || "")}</td></tr>`
         )
         .join("")}</tbody></table>`
-    : "";
+      : "";
 
   const fullHtml = `<!DOCTYPE html>
 <html lang="${isBn ? "bn" : "en"}">
 <head>
   <meta charset="utf-8" />
-  <title>${escapeHtml(label.en)} — ${escapeHtml(code)}</title>
+<title></title>
   <style>
     /* A4, margin 0 = no browser date / URL header & footer; .pd-standalone pads the sheet.
        Fonts: bundled @font-face rules are injected by printHtmlDocument (no internet needed). */

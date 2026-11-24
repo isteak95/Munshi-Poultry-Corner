@@ -14,8 +14,8 @@ export const balanceLabel = (net) =>
   net > 0.004
     ? { text: money(net), tag: "বাকি (Due)", cls: "text-rose-700" }
     : net < -0.004
-    ? { text: money(-net), tag: "অগ্রিম (Advance)", cls: "text-emerald-700" }
-    : { text: money(0), tag: "পরিশোধিত (Settled)", cls: "text-slate-600" };
+      ? { text: money(-net), tag: "অগ্রিম (Advance)", cls: "text-emerald-700" }
+      : { text: money(0), tag: "পরিশোধিত (Settled)", cls: "text-slate-600" };
 
 // Shop name of the signed-in user's company (its memo header; default header when not set)
 export const shopName = () => memoShopName();
@@ -60,10 +60,9 @@ export const printBigChickVoucher = (rec) => {
     name: r.description || "-",
     pieces: r.pieces ? fmtNum(r.pieces) : "-",
     kg: r.weightKg ? fmtNum(r.weightKg) : "-",
-    rate: lineRateText(r),
+    rate: fmtNum(r.customerRate ?? r.rate),
     charge: r.charge ? fmtNum(r.charge) : "-",
-    total: hasSeparateRate(r) ? `${fmtNum(r.total)} / ${fmtNum(r.buyerTotal)}` : fmtNum(r.total),
-    note: r.note || "",
+    total: fmtNum(r.total), note: r.note || "",
   }));
   const bal = balanceLabel(Number(rec.balanceAfter) || 0);
   printA4Memo({
@@ -76,11 +75,9 @@ export const printBigChickVoucher = (rec) => {
     warehouseName: rec.warehouseName,
     paymentType: "",
     note: [
-      rec.note,
-      anySeparate
-        ? `আলাদা রেট: দর ও মোট = কাস্টমার / ক্রেতা। ক্রেতার মোট: ৳${fmtNum((rec.rows || []).reduce((s, r) => s + rowBuyerTotal(r), 0))}`
-        : "",
-      `লেনদেন শেষে ব্যালেন্স: ${bal.text} ${bal.tag}`,
+    rec.note,
+`কাস্টমার মোট: ৳${fmtNum(rec.grandTotal)}`,
+`লেনদেন শেষে ব্যালেন্স: ${bal.text} ${bal.tag}`,
     ]
       .filter(Boolean)
       .join(" | "),
@@ -93,9 +90,9 @@ export const printBigChickVoucher = (rec) => {
       { label: "বিবরণ / ব্যাচ / জাত", key: "name" },
       { label: "পিস", key: "pieces", align: "right" },
       { label: "কেজি", key: "kg", align: "right" },
-      { label: anySeparate ? "দর (৳) কাস্টমার / ক্রেতা" : "দর (৳)", key: "rate", align: "right" },
+      { label: anySeparate ? "দর (৳) কাস্টমার " : "দর (৳)", key: "rate", align: "right" },
       { label: "কর্তন (৳)", key: "charge", align: "right" },
-      { label: anySeparate ? "মোট (৳) কাস্টমার / ক্রেতা" : "মোট (৳)", key: "total", align: "right" },
+      { label: anySeparate ? "মোট (৳) কাস্টমার " : "মোট (৳)", key: "total", align: "right" },
       { label: "নোট", key: "note" },
     ],
     lineTotals: [

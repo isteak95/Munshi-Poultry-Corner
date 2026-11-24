@@ -259,10 +259,11 @@ export default function SalesInvoiceView() {
                 const qty = Number(row.quantity) || 0;
                 const price = Number(row.unitPrice) || 0;
                 return (
-                  <tr key={idx} className="hover:bg-gray-50/50">
+                  <tr key={idx} className="hover:bg-gray-50/50 font-extrabold">
                     <td className="py-2 px-2.5 text-center text-gray-500">{idx + 1}</td>
-                    <td className="pd-item-name py-2 px-3 text-gray-900">
-                      <div className="flex items-center space-x-1">
+                    <td className="pd-item-name py-2 px-3 text-gray-900"
+                    style={{ fontFamily: '"Noto Sans Bengali", sans-serif' }}>
+                      <div className="flex items-center space-x-1 ">
                         {row.isBabyChick && <span className="mr-1">🐥</span>}
                         <span>{row.itemName}</span>
                       </div>
@@ -469,7 +470,7 @@ export default function SalesInvoiceView() {
                 {sale.showBalanceOnPdf !== false && (
                   <div className="border-2 border-gray-900 rounded-lg p-3.5 bg-white shadow-xs space-y-2 text-sm font-semibold">
                     <div className="pd-box-title text-gray-900 border-b-2 border-gray-500 pb-1 text-center uppercase tracking-wider">
-                      হালখাতা ও মোট বাকি বিবরণী (Balance Breakdown)
+                      মোট জমা ও মোট বাকি বিবরণী (Balance Breakdown)
                     </div>
                     <table className="w-full text-sm font-semibold">
                       <tbody>

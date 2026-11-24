@@ -126,8 +126,8 @@ export default function SalesForm() {
     () =>
       warehouseId
         ? allCustomers.filter(
-            (c) => String(c.warehouseId?._id || c.warehouseId || "") === String(warehouseId) || String(c._id) === String(customerId)
-          )
+          (c) => String(c.warehouseId?._id || c.warehouseId || "") === String(warehouseId) || String(c._id) === String(customerId)
+        )
         : [],
     [allCustomers, warehouseId, customerId]
   );
@@ -753,15 +753,15 @@ export default function SalesForm() {
     String(selectedSale.customerId?._id || selectedSale.customerId) === String(selectedCustomer._id);
   const savedMemoCash = editingSameCustomer
     ? Math.round(
-        (selectedSale.payments || [])
-          .filter((p) => !isAdjustmentPayment(p))
-          .reduce((s, p) => s + (Number(p.amount) || 0), 0) * 100
-      ) / 100
+      (selectedSale.payments || [])
+        .filter((p) => !isAdjustmentPayment(p))
+        .reduce((s, p) => s + (Number(p.amount) || 0), 0) * 100
+    ) / 100
     : 0;
   const savedMemoEffect = editingSameCustomer
     ? (Number(selectedSale.grandTotal) || 0) -
-      (selectedSale.birdBuyback?.enabled ? Number(selectedSale.birdBuyback.totalAmount) || 0 : 0) -
-      savedMemoCash
+    (selectedSale.birdBuyback?.enabled ? Number(selectedSale.birdBuyback.totalAmount) || 0 : 0) -
+    savedMemoCash
     : 0;
   const customerNetBefore = selectedCustomer
     ? Math.round((partyBalanceParts(selectedCustomer, "customer").net - savedMemoEffect) * 100) / 100
@@ -1196,10 +1196,12 @@ export default function SalesForm() {
                   <label className="block text-xs font-semibold text-amber-900 mb-1">
                     বাচ্চার ধরন / জাত
                   </label>
+
                   <select
                     value={babyChickType}
                     onChange={(e) => setBabyChickType(e.target.value)}
                     className="w-full h-10 px-2 py-1.5 border border-amber-300 rounded bg-white text-sm font-medium"
+                    style={{ fontFamily: '"Noto Sans Bengali", sans-serif' }}
                   >
                     <option value="১ দিনের সোনালী বাচ্চা">১ দিনের সোনালী বাচ্চা</option>
                     <option value="১ দিনের ব্রয়লার বাচ্চা">১ দিনের ব্রয়লার বাচ্চা</option>
@@ -1207,6 +1209,7 @@ export default function SalesForm() {
                     <option value="১ দিনের কর্ক বাচ্চা">১ দিনের কর্ক বাচ্চা</option>
                     <option value="১ দিনের টাইগার বাচ্চা">১ দিনের টাইগার বাচ্চা</option>
                   </select>
+
                 </div>
 
                 <div>
@@ -1218,7 +1221,8 @@ export default function SalesForm() {
                     value={babyChickCustom}
                     onChange={(e) => setBabyChickCustom(e.target.value)}
                     placeholder="যেমন: ১ দিনের পাকিস্তানি কক"
-                    className="w-full h-10 px-2.5 py-1.5 border border-amber-300 rounded text-sm bg-white"
+                     className="w-full h-10 px-2 py-1.5 border border-amber-300 rounded bg-white text-sm font-medium"
+                    style={{ fontFamily: '"Noto Sans Bengali", sans-serif' }}
                   />
                 </div>
 
@@ -1659,7 +1663,7 @@ export default function SalesForm() {
               </label>
               <select
                 value={FROM_BALANCE}
-                onChange={() => {}}
+                onChange={() => { }}
                 className="w-full sm:w-64 h-9 px-2.5 text-xs border border-gray-300 rounded outline-none bg-white focus:border-[#00a2d3]"
               >
                 <option value={FROM_BALANCE}>{FROM_BALANCE}</option>
