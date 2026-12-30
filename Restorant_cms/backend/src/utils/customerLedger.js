@@ -69,6 +69,11 @@ export const entriesFromCustomerDocs = ({ sales, advances, bigChicks, returns, p
       code: s.salesCode,
       description: `বিক্রয় মেমো (${s.salesCode})`,
       // Payment Type of the memo: "From Balance" / "Cash / From Balance" ...
+      productDetails: (s.items || [])
+        .map((item) =>
+          `${item.itemName} Qty: ${Number(item.quantity || 0)}`
+        )
+        .join(" || "),
       method: salePaymentType(s),
       debit: Number(s.grandTotal) || 0,
       credit: 0,
@@ -165,6 +170,11 @@ export const entriesFromCustomerDocs = ({ sales, advances, bigChicks, returns, p
       description: `পণ্য ফেরত (${ret.returnCode}) — বাকি/অগ্রিমে জমা`,
       method: "Return Credit",
       debit: 0,
+      productDetails: (ret.items || [])
+        .map((item) =>
+          `${item.itemName || "Unknown"} Qty: ${Number(item.quantity || 0)}`
+        )
+        .join(" || "),
       credit: total,
       rawAmount: -total,
       note: `Return total ৳${total}`,
@@ -256,8 +266,8 @@ export const loadCustomerLedgerDocs = async (customerIds, { full = false, docSco
     createdAt: 1,
   });
   if (!full) {
-    saleQuery.select("customerId salesCode salesDate grandTotal paidAmount dueAmount payments birdBuyback createdAt");
-    returnQuery.select("customerId saleId returnCode returnDate grandTotal payments createdAt");
+    saleQuery.select("customerId salesCode salesDate grandTotal paidAmount dueAmount payments birdBuyback createdAt items.itemName items.quantity items.unitName");
+    returnQuery.select("customerId saleId returnCode returnDate grandTotal payments items createdAt");
   }
   const [sales, advances, bigChicks, returns, partyPayments] = await Promise.all([
     saleQuery,

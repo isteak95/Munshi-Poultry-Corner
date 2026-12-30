@@ -356,6 +356,31 @@ export const updateItem = asyncHandler(async (req, res) => {
   }
   const editBefore = editSnapshot(existingItem); // Edit History: state before this edit
 
+  // When product purchase price changes, update only remaining OPENING batches.
+  // Actual purchase batches must always retain their original purchase prices.
+  if (updateData.purchasePrice !== undefined) {
+    const newPurchasePrice = Number(updateData.purchasePrice);
+
+    if (!Number.isFinite(newPurchasePrice) || newPurchasePrice < 0) {
+      throw new apiError(400, "Purchase Price must be a valid non-negative number");
+    }
+
+    const oldPurchasePrice = Number(existingItem.purchasePrice) || 0;
+
+    if (newPurchasePrice !== oldPurchasePrice) {
+      for (const batch of existingItem.batches || []) {
+        if (
+          String(batch.purchaseCode || "").toUpperCase() === "OPENING" &&
+          Number(batch.remainingQuantity) > 0
+        ) {
+          batch.purchasePrice = newPurchasePrice;
+        }
+      }
+    }
+
+    updateData.purchasePrice = newPurchasePrice;
+  }
+
   if (updateData.openingStock !== undefined && Number(updateData.openingStock) !== existingItem.openingStock) {
     const stockDiff = Number(updateData.openingStock) - existingItem.openingStock;
     updateData.currentStock = Math.max(0, existingItem.currentStock + stockDiff);
@@ -381,7 +406,10 @@ export const updateItem = asyncHandler(async (req, res) => {
     }
   }
 
-  const updatedItem = await Item.findOneAndUpdate(query, updateData, { new: true, runValidators: true })
+  Object.assign(existingItem, updateData);
+  await existingItem.save();
+
+  const updatedItem = await Item.findOne(query)
     .populate("categoryId", "name code")
     .populate("brandId", "name code")
     .populate("unitId", "name shortName")

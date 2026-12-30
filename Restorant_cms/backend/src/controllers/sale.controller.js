@@ -354,10 +354,10 @@ export const getAllSales = asyncHandler(async (req, res) => {
   const salesWithCategories = sales.map((s) => {
     const names = [];
     for (const it of s.items || []) {
-      const name =
-        String(it.categoryName || "").trim() ||
-        (it.itemId ? itemCategoryMap.get(String(it.itemId)) || "" : "") ||
-        (it.isBabyChick ? "Baby Chicken (বাচ্চা)" : "");
+      const name = it.isBabyChick
+        ? "Baby Chick (বাচ্চা)"
+        : String(it.categoryName || "").trim() ||
+        (it.itemId ? itemCategoryMap.get(String(it.itemId)) || "" : "");
       if (name && !names.some((n) => n.toLowerCase() === name.toLowerCase())) names.push(name);
     }
     return { ...s.toObject({ virtuals: true }), categoryNames: names };
@@ -696,7 +696,7 @@ export const createSale = asyncHandler(async (req, res) => {
 
   if (initialPaid > 0) {
     const accInfo = await recordAccountTransaction({
-    req,
+      req,
       accountId: req.body.accountId,
       accountName: accountName,
       amount: initialPaid,
@@ -921,47 +921,94 @@ export const createSale = asyncHandler(async (req, res) => {
   }
 
   // Trigger SMS if sendSms is checked and customer mobile exists
-  if (sendSms && customer.mobile) {
+
+  // Trigger Alpha Net SMS if checkbox is enabled
+  if (sendSms && (customer.mobile || customer.phone)) {
     try {
       const settings = await Settings.findOne();
+
       const shopName =
         settings?.shopName ||
         settings?.generalSettings?.companyName ||
-        "Bismillah Poultry & Feed";
+        "মুন্সি পোল্ট্রি কর্ণার";
+
       const cfg = settings?.smsConfig || {};
-      const provider = cfg.activeProvider || "BulkSMSBD";
-      const isSim = cfg.isSimulation !== false || !cfg.apiKey;
+      const provider = cfg.activeProvider || "AlphaSMS";
+      const mobile = String(customer.mobile || customer.phone).trim();
 
-      // Look up sales confirmation template
-      const template =
-        (await SmsTemplate.findOne({
-          templateName: /বিক্রয় মেমো নিশ্চিতকরণ|Sales Invoice Confirmation/i,
-          status: "Active",
-        })) ||
-        (await SmsTemplate.findOne({ status: "Active" }));
+      // Customer's current net balance after memo save and balance rebuild
+      const currentNetBalance = await getCustomerLedgerNet(
+        freshCustomer || customer
+      );
 
-      let msgBody = "";
-      if (template?.content) {
-        msgBody = replaceSmsPlaceholders(template.content, {
-          customer_name: customer.customerName || customer.name,
-          invoice_code: newSale.salesCode,
-          invoice_total: grandTotal,
-          paid_amount: initialPaid + advanceAdjusted,
-          total_due: (customer.salesDue || 0) + (customer.openingBalance || 0),
-          shop_name: shopName,
-        });
+      // Current total due or advance
+      let currentBalanceText = "";
+
+      if (currentNetBalance > 0.005) {
+        currentBalanceText =
+          `বর্তমানে বাকি আছে: ৳${currentNetBalance.toFixed(2)}।`;
+      } else if (currentNetBalance < -0.005) {
+        currentBalanceText =
+          `বর্তমানে জমা আছে: ৳${Math.abs(currentNetBalance).toFixed(2)}।`;
       } else {
-        msgBody = `প্রিয় ${customer.customerName || customer.name}, আপনার আজকের মেমো নং ${newSale.salesCode}, বিল ৳${grandTotal.toLocaleString("en-IN")}, নগদ জমা ৳${(initialPaid + advanceAdjusted).toLocaleString("en-IN")}। বর্তমান মোট বাকি ৳${((customer.salesDue || 0) + (customer.openingBalance || 0)).toLocaleString("en-IN")}। - ${shopName}`;
+        currentBalanceText = "বর্তমানে কোনো জমা-বাকি নেই।";
+      }
+
+      // This memo's payment (including advance adjustment)
+      const memoPaid = totalEffectivePaid;
+
+      // SMS message
+      const msgBody =
+        `প্রিয় ${customer.customerName || customer.name}।\n\n` +
+        `মেমো নং: ${newSale.salesCode}।\n` +
+        `এই মেমোর মোট বিল: ৳${grandTotal.toFixed(2)}।\n` +
+        `এই মেমোতে জমা: ৳${totalEffectivePaid.toFixed(2)}।\n` +
+        `${currentBalanceText}\n\n` +
+        `- মুন্সি পোল্ট্রি কর্ণার\n\n` +
+        `ধন্যবাদ, আবার আসবেন।`;
+
+      let smsStatus = "Failed";
+
+      if (cfg.isSimulation === true) {
+        smsStatus = "Simulated (Logged)";
+      } else if (provider === "AlphaSMS" && cfg.apiKey) {
+        const params = new URLSearchParams({
+          api_key: cfg.apiKey,
+          to: mobile,
+          msg: msgBody,
+        });
+
+        if (cfg.senderId?.trim()) {
+          params.append("sender_id", cfg.senderId.trim());
+        }
+
+        const response = await fetch("https://api.sms.net.bd/sendsms", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: params.toString(),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || Number(result?.error) !== 0) {
+          throw new Error(
+            result?.msg || "Alpha Net SMS failed"
+          );
+        }
+
+        smsStatus = "Sent";
       }
 
       await SmsLog.create({
         recipientType: "Customer",
         recipientId: customer._id,
         recipientName: customer.customerName || customer.name,
-        mobile: customer.mobile.trim(),
+        mobile,
         message: msgBody,
         provider,
-        status: isSim ? "Simulated (Logged)" : "Sent",
+        status: smsStatus,
         sentAt: new Date(),
         businessType: newSale.businessType || "poultry",
         createdBy: req.user ? req.user._id : null,
@@ -970,6 +1017,7 @@ export const createSale = asyncHandler(async (req, res) => {
       console.error("Auto SMS send error (non-fatal):", smsErr);
     }
   }
+
 
   await syncPartyBusiness(Customer, customer._id, resolvedBusinessType); // trades in both -> "both"
   const savedSale = (await Sale.findById(newSale._id)) || newSale; // paid / due after the rebuild
@@ -1256,7 +1304,7 @@ export const updateSale = asyncHandler(async (req, res) => {
         .filter((p) => !isLegacyAllocationPayment(p))
         .reduce((sum, p) => sum + (p.amount || 0), 0) +
         (Number(existingSale.advanceAdjusted) || 0)) *
-        100
+      100
     ) / 100;
   const dueAmount = Math.max(0, Math.round((grandTotal - totalPaidSoFar) * 100) / 100);
   const paymentStatus =
@@ -1450,8 +1498,9 @@ export const deleteSale = asyncHandler(async (req, res) => {
       for (const p of sale.payments) {
         // Only real cash went through a cashbox; allocation entries never did
         if (!isAdjustmentPayment(p) && Number(p.amount) > 0) {
-          await reverseAccountTransaction({ warehouseId: sale.warehouseId, adminId: sale.adminId,
-    req,
+          await reverseAccountTransaction({
+            warehouseId: sale.warehouseId, adminId: sale.adminId,
+            req,
             accountId: p.accountId,
             accountName: p.accountName,
             amount: Number(p.amount),
@@ -1462,8 +1511,9 @@ export const deleteSale = asyncHandler(async (req, res) => {
       }
     } else if (Number(sale.paidAmount) - (Number(sale.advanceAdjusted) || 0) > 0.005) {
       // Fallback for initial paid amount if payments array is empty (advance never touched a cashbox)
-      await reverseAccountTransaction({ warehouseId: sale.warehouseId, adminId: sale.adminId,
-    req,
+      await reverseAccountTransaction({
+        warehouseId: sale.warehouseId, adminId: sale.adminId,
+        req,
         accountId: sale.accountId,
         accountName: sale.accountName,
         amount: Math.round((Number(sale.paidAmount) - (Number(sale.advanceAdjusted) || 0)) * 100) / 100,
@@ -1475,7 +1525,8 @@ export const deleteSale = asyncHandler(async (req, res) => {
     // 3.1 Vehicle Rent (গাড়ি ভাড়া): return the fare to the Cash Box and remove its expense row
     const fareExpenses = await Expense.find({ saleId: sale._id, sourceType: SALE_TRANSPORT_SOURCE }, null, queryOpts);
     for (const fx of fareExpenses) {
-      await reverseAccountTransaction({ warehouseId: sale.warehouseId, adminId: sale.adminId,
+      await reverseAccountTransaction({
+        warehouseId: sale.warehouseId, adminId: sale.adminId,
         req,
         accountId: fx.accountId,
         accountName: fx.accountName,

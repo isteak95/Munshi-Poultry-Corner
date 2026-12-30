@@ -100,7 +100,7 @@ export const getAllSuppliers = asyncHandler(async (req, res) => {
         { mobile: searchRegex },
         { email: searchRegex },
         { city: searchRegex },
-  
+
       ],
     });
   }
@@ -575,7 +575,7 @@ const loadSupplierLedgerDocs = async (supplierIds, docScope = {}) => {
   const scoped = (cond) => (Object.keys(docScope).length > 0 ? { $and: [cond, docScope] } : cond);
   const [purchases, returns, partyPayments, bigChicks] = await Promise.all([
     Purchase.find(scoped({ supplierId: { $in: ids } })).select(
-      "supplierId purchaseCode purchaseDate grandTotal paidAmount dueAmount payments notes"
+      "supplierId purchaseCode purchaseDate grandTotal paidAmount dueAmount payments notes items"
     ),
     PurchaseReturn.find(scoped({ supplierId: { $in: ids } })).select(
       "supplierId returnCode returnDate grandTotal payments items returnReason createdAt returnStatus"
@@ -682,6 +682,11 @@ const entriesFromSupplierDocs = (supplier, { purchases = [], returns = [], party
       category: "Purchase",
       code: p.purchaseCode,
       description: `ক্রয় চালান (${p.purchaseCode})`,
+      productDetails: (p.items || [])
+        .map((item) =>
+          `${item.itemName} Qty: ${Number(item.quantity || 0)}`
+        )
+        .join(" || "),
       method: "-",
       debit: 0,
       credit: Number(p.grandTotal) || 0,
@@ -719,6 +724,11 @@ const entriesFromSupplierDocs = (supplier, { purchases = [], returns = [], party
       code: ret.returnCode,
       description: `পণ্য ফেরত (${ret.returnCode})${ret.returnReason ? ` — কারণ: ${ret.returnReason}` : ""}`,
       method: "Return Credit",
+      productDetails: (ret.items || [])
+        .map((item) =>
+          `${item.itemName || "Unknown"} Qty: ${Number(item.quantity || 0)}`
+        )
+        .join(" || "),
       debit: Number(ret.grandTotal) || 0,
       credit: 0,
       rawAmount: -Number(ret.grandTotal) || 0,
@@ -782,8 +792,8 @@ const entriesFromSupplierDocs = (supplier, { purchases = [], returns = [], party
       descText = isOut
         ? `বড় মুরগি ক্রেতাকে টাকা প্রদান (${via})`
         : pp.bigChickId
-        ? `বড় মুরগি মেমো ${pp.referenceInvoiceNo || ""} (লাইন ${pp.bigChickLine || "-"}) পরিশোধ (${via})`
-        : `বড় মুরগি ক্রেতা থেকে টাকা জমা / বাকি আদায় (${via})`;
+          ? `বড় মুরগি মেমো ${pp.referenceInvoiceNo || ""} (লাইন ${pp.bigChickLine || "-"}) পরিশোধ (${via})`
+          : `বড় মুরগি ক্রেতা থেকে টাকা জমা / বাকি আদায় (${via})`;
     } else if (pp.paymentCategory === "BalanceAdd") {
       typeText = "Advance / Balance Add";
       categoryText = "Advance";
@@ -876,7 +886,7 @@ export const getSupplierLedger = asyncHandler(async (req, res) => {
       ((Number(supplier.openingBalance) || 0) +
         (Number(supplier.purchaseDue) || 0) -
         (Number(supplier.advanceBalance) || 0)) *
-        100
+      100
     ) / 100;
   // TRUE opening position (stored, never consumed by payments). Suppliers saved before this field existed
   // fall back to their stored remaining opening until the repair script has run.
@@ -900,21 +910,21 @@ export const getSupplierLedger = asyncHandler(async (req, res) => {
     positiveSide: isBigChickSupplier ? "debit" : "credit",
     openingEntry: isBigChickSupplier
       ? {
-          date: supplier.createdAt,
-          type: "Opening Due",
-          category: "Initial",
-          code: supplier.supplierCode,
-          description: "সাবেক বাকি (Opening Previous Due)",
-          note: "Big Chick Buyer Opening Due",
-        }
+        date: supplier.createdAt,
+        type: "Opening Due",
+        category: "Initial",
+        code: supplier.supplierCode,
+        description: "সাবেক বাকি (Opening Previous Due)",
+        note: "Big Chick Buyer Opening Due",
+      }
       : {
-          date: supplier.createdAt,
-          type: "Opening Due",
-          category: "Initial",
-          code: supplier.supplierCode,
-          description: "পূর্বের বকেয়া (Opening Previous Balance)",
-          note: "Supplier Opening Due",
-        },
+        date: supplier.createdAt,
+        type: "Opening Due",
+        category: "Initial",
+        code: supplier.supplierCode,
+        description: "পূর্বের বকেয়া (Opening Previous Balance)",
+        note: "Supplier Opening Due",
+      },
   });
   const liveView = Math.round(sign * liveNet * 100) / 100;
 
@@ -1194,7 +1204,7 @@ export const getAllSupplierHistory = asyncHandler(async (req, res) => {
   }
   const finalPurQuery = andConditions(purQuery, await buildBusinessDocCondition(histBiz), scopeFilter);
   const purchases = await Purchase.find(finalPurQuery)
-    .select("purchaseCode purchaseDate supplierId supplierName grandTotal paidAmount dueAmount paymentStatus businessType createdAt createdBy")
+    .select("purchaseCode purchaseDate supplierId supplierName grandTotal paidAmount dueAmount paymentStatus businessType createdAt createdBy items.itemName items.quantity items.unitName")
     .lean();
 
   // 2. Fetch Party Payments

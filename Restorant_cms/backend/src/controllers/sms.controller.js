@@ -14,14 +14,14 @@ import { requestBusiness } from "../utils/businessFilterHelper.js";
 export const replaceSmsPlaceholders = (templateText, data = {}) => {
   if (!templateText) return "";
   let text = String(templateText);
-  const shopName = data.shop_name || data.company_name || "Bismillah Poultry & Feed";
+  const shopName = data.shop_name || data.company_name || "মুন্সি পোল্ট্রি কর্ণার";
   const customerName = data.customer_name || data.name || "সম্মানিত গ্রাহক";
   const totalDue =
     data.total_due !== undefined
       ? Number(data.total_due).toLocaleString("en-IN")
       : data.due_amount !== undefined
-      ? Number(data.due_amount).toLocaleString("en-IN")
-      : "0";
+        ? Number(data.due_amount).toLocaleString("en-IN")
+        : "0";
   const invoiceCode = data.invoice_code || data.invoice_id || "";
   const invoiceTotal =
     data.invoice_total !== undefined
@@ -53,6 +53,44 @@ export const replaceSmsPlaceholders = (templateText, data = {}) => {
   }
   return text;
 };
+
+// ============================================================
+// ALPHA NET SMS GATEWAY HELPER
+// ============================================================
+const dispatchAlphaNetSms = async ({ cfg, mobile, message }) => {
+  if (!cfg.apiKey) {
+    throw new Error("Alpha Net API Key is missing");
+  }
+
+  const params = new URLSearchParams({
+    api_key: cfg.apiKey,
+    to: String(mobile).trim(),
+    msg: String(message).trim(),
+  });
+
+  if (cfg.senderId?.trim()) {
+    params.append("sender_id", cfg.senderId.trim());
+  }
+
+  const response = await fetch("https://api.sms.net.bd/sendsms", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || Number(result?.error) !== 0) {
+    throw new Error(
+      `Alpha Net Error ${result?.error}: ${result?.msg || `HTTP ${response.status}`}`
+    );
+  }
+
+  return result;
+};
+
 
 // ============================================================
 // SMS TEMPLATES CONTROLLERS
@@ -231,49 +269,76 @@ export const updateSmsConfig = asyncHandler(async (req, res) => {
     );
 });
 
-// POST /api/v1/sms/test
+
 export const testSmsApi = asyncHandler(async (req, res) => {
   const { mobile, message } = req.body;
-  if (!mobile || !mobile.trim()) {
+
+  if (!mobile || !String(mobile).trim()) {
     throw new apiError(400, "Test mobile number is required");
   }
 
   const settings = await Settings.findOne();
   const cfg = settings?.smsConfig || {};
   const provider = cfg.activeProvider || "BulkSMSBD";
+
   const isSim = cfg.isSimulation !== false || !cfg.apiKey;
 
   const testMsg =
-    message && message.trim()
-      ? message.trim()
-      : "টেস্ট মেসেজ: আপনার দোকানের SMS গেটওয়ে সফলভাবে কনফিগার ও সংযুক্ত হয়েছে! - Bismillah Poultry & Feed";
+    message && String(message).trim()
+      ? String(message).trim()
+      : "টেস্ট মেসেজ: আপনার দোকানের SMS গেটওয়ে পরীক্ষা করা হচ্ছে।";
+
+  let status = "Simulated (Logged)";
+  let gatewayResponse = null;
+  let errorMessage = "";
+
+  if (!isSim && provider === "AlphaSMS") {
+    try {
+      gatewayResponse = await dispatchAlphaNetSms({
+        cfg,
+        mobile,
+        message: testMsg,
+      });
+      status = "Sent";
+    } catch (error) {
+      status = "Failed";
+      errorMessage = error.message;
+    }
+  }
 
   const log = await SmsLog.create({
     recipientType: "Custom",
     recipientName: "Gateway Test",
-    mobile: mobile.trim(),
+    mobile: String(mobile).trim(),
     message: testMsg,
     provider,
-    status: isSim ? "Simulated (Logged)" : "Sent",
+    status,
     sentAt: new Date(),
     businessType: "both",
     createdBy: req.user ? req.user._id : null,
   });
 
-  return res.status(200).json(
-    new apiResponse(200, "Test SMS executed successfully", {
-      status: isSim ? "Simulated (Logged)" : "Sent",
-      provider,
-      log,
-    })
+  return res.status(status === "Failed" ? 502 : 200).json(
+    new apiResponse(
+      status === "Failed" ? 502 : 200,
+      errorMessage || "Test SMS executed successfully",
+      {
+        status,
+        provider,
+        gatewayResponse,
+        error: errorMessage,
+        log,
+      }
+    )
   );
 });
+
 
 // ============================================================
 // SEND SMS & SMS LOGS CONTROLLERS
 // ============================================================
 
-// POST /api/v1/sms/send
+
 export const sendSms = asyncHandler(async (req, res) => {
   const {
     recipientType = "Custom",
@@ -281,8 +346,8 @@ export const sendSms = asyncHandler(async (req, res) => {
     recipientName = "",
     mobile,
     message,
-    businessType = req.businessLocked ? req.businessType : "poultry", // single-business user: own business
-    recipients = [], // Array for bulk/due list sending
+    businessType = req.businessLocked ? req.businessType : "poultry",
+    recipients = [],
     templateContent,
   } = req.body;
 
@@ -292,12 +357,30 @@ export const sendSms = asyncHandler(async (req, res) => {
   const shopName =
     settings?.shopName ||
     settings?.generalSettings?.companyName ||
-    "Bismillah Poultry & Feed";
+    "মুন্সি পোল্ট্রি কর্ণার";
+
   const isSim = cfg.isSimulation !== false || !cfg.apiKey;
 
-  // Case 1: Bulk Recipients (e.g. Due customers list)
+  const sendOneSms = async (rMobile, finalMsg) => {
+    if (isSim) return "Simulated (Logged)";
+
+    if (provider === "AlphaSMS") {
+      await dispatchAlphaNetSms({
+        cfg,
+        mobile: rMobile,
+        message: finalMsg,
+      });
+      return "Sent";
+    }
+
+    return "Failed";
+  };
+
+  // Case 1: Bulk Recipients
   if (Array.isArray(recipients) && recipients.length > 0) {
     const createdLogs = [];
+    let sentCount = 0;
+    let failedCount = 0;
 
     for (const r of recipients) {
       const rMobile = r.mobile ? String(r.mobile).trim() : "";
@@ -309,7 +392,6 @@ export const sendSms = asyncHandler(async (req, res) => {
           ? r.totalDue
           : (Number(r.salesDue) || 0) + (Number(r.openingBalance) || 0);
 
-      // Interpolate placeholders
       const rawText = r.message || message || templateContent || "";
       const finalMsg = replaceSmsPlaceholders(rawText, {
         customer_name: rName,
@@ -318,6 +400,19 @@ export const sendSms = asyncHandler(async (req, res) => {
         ...r,
       });
 
+      let status = "Failed";
+      let errorMessage = "";
+
+      try {
+        status = await sendOneSms(rMobile, finalMsg);
+        if (status === "Sent") sentCount++;
+      } catch (error) {
+        errorMessage = error.message;
+        failedCount++;
+      }
+
+      if (status === "Failed") failedCount++;
+
       const log = await SmsLog.create({
         recipientType: r.recipientType || recipientType || "Customer",
         recipientId: r._id || r.id || r.recipientId || null,
@@ -325,25 +420,24 @@ export const sendSms = asyncHandler(async (req, res) => {
         mobile: rMobile,
         message: finalMsg,
         provider,
-        status: isSim ? "Simulated (Logged)" : "Sent",
+        status,
         sentAt: new Date(),
         businessType: r.businessType || businessType || "poultry",
         createdBy: req.user ? req.user._id : null,
       });
-      createdLogs.push(log);
+
+      createdLogs.push({ log, error: errorMessage });
     }
 
     return res.status(200).json(
-      new apiResponse(
-        200,
-        `SMS sent to ${createdLogs.length} recipients successfully`,
-        {
-          count: createdLogs.length,
-          status: isSim ? "Simulated (Logged)" : "Sent",
-          provider,
-          logs: createdLogs,
-        }
-      )
+      new apiResponse(200, "Bulk SMS processing completed", {
+        count: createdLogs.length,
+        sentCount,
+        failedCount,
+        status: isSim ? "Simulated (Logged)" : "Completed",
+        provider,
+        logs: createdLogs,
+      })
     );
   }
 
@@ -351,6 +445,7 @@ export const sendSms = asyncHandler(async (req, res) => {
   if (!mobile || !String(mobile).trim()) {
     throw new apiError(400, "Recipient mobile number is required");
   }
+
   if (!message || !String(message).trim()) {
     throw new apiError(400, "SMS message text is required");
   }
@@ -380,6 +475,15 @@ export const sendSms = asyncHandler(async (req, res) => {
     shop_name: shopName,
   });
 
+  let status = "Failed";
+  let errorMessage = "";
+
+  try {
+    status = await sendOneSms(String(mobile).trim(), finalMsg);
+  } catch (error) {
+    errorMessage = error.message;
+  }
+
   const smsLog = await SmsLog.create({
     recipientType,
     recipientId: recipientId || null,
@@ -387,20 +491,26 @@ export const sendSms = asyncHandler(async (req, res) => {
     mobile: String(mobile).trim(),
     message: finalMsg,
     provider,
-    status: isSim ? "Simulated (Logged)" : "Sent",
+    status,
     sentAt: new Date(),
     businessType,
     createdBy: req.user ? req.user._id : null,
   });
 
-  return res.status(200).json(
-    new apiResponse(200, "SMS dispatched and logged successfully", {
-      smsLog,
-      status: isSim ? "Simulated (Logged)" : "Sent",
-      provider,
-    })
+  return res.status(status === "Failed" ? 502 : 200).json(
+    new apiResponse(
+      status === "Failed" ? 502 : 200,
+      errorMessage || "SMS processing completed",
+      {
+        smsLog,
+        status,
+        provider,
+        error: errorMessage,
+      }
+    )
   );
 });
+
 
 // GET /api/v1/sms/logs
 export const getSmsLogs = asyncHandler(async (req, res) => {
