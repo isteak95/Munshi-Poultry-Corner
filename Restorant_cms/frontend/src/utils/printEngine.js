@@ -131,7 +131,10 @@ export function installPrintEngine() {
  *  - fitOnePage: fit the document's .pd-sheet onto one A4 page (memos / vouchers).
  *  - landscape: lay the iframe out at A4 landscape width (wide reports).
  */
-export async function printHtmlDocument(html, { fitOnePage = false, landscape = false } = {}) {
+export async function printHtmlDocument(
+  html,
+  { fitOnePage = false, landscape = false, prepareDocument = null } = {}
+) {
   const iframe = document.createElement("iframe");
   const widthMm = landscape ? 297 : 210;
   iframe.setAttribute(
@@ -150,6 +153,9 @@ export async function printHtmlDocument(html, { fitOnePage = false, landscape = 
     doc.head.insertBefore(fontStyle, doc.head.firstChild);
 
     await ensureFontsLoaded(doc, 5000);
+    if (typeof prepareDocument === "function") {
+     await prepareDocument(doc);
+    }
     // memo logo (data-URL) must be decoded before the one-page fit measures the sheet
     await Promise.all(
       Array.from(doc.images || []).map((img) =>

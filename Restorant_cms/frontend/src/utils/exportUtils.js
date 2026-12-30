@@ -422,6 +422,15 @@ export function printCleanTable({
   <meta charset="utf-8" />
   <title>${escapeHtml(title)} - ${escapeHtml(businessName)}</title>
   <style>
+  ${type === "big_chick" ? `
+  .pd-items thead th,
+  .pd-items tbody td,
+  .pd-items tfoot td {
+    color: #000000 !important;
+    font-weight: 700 !important;
+    -webkit-text-fill-color: #000000 !important;
+  }
+` : ""}
     ${PRINT_DOC_CSS}
     /* Fonts: bundled @font-face rules are injected by printHtmlDocument (no internet needed). */
 
@@ -954,31 +963,40 @@ export function printA4Memo({
       .filter(Boolean)
       .join(" ");
   const cellStyle = (align) => `padding:5px 8px;border-bottom:1px solid #f1f5f9;text-align:${align || "left"};`;
-  const customLinesHtml =
-    lineColumns && lines.length
-      ? `<table class="pd-items" style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;margin-bottom:12px;">
-      <thead><tr style="background:#f1f5f9;">${lineColumns
-        .map((c) => `<th class="${c.align === "right" || c.align === "center" ? "pd-num" : ""}" style="padding:5px 8px;text-align:${c.align || "left"};">${escapeHtml(c.label)}</th>`)
-        .join("")}</tr></thead>
-      <tbody>${lines
-        .map(
-          (l, i) =>
-            `<tr>${lineColumns
-              .map((c) => `<td class="${colClass(c)}" style="${cellStyle(c.align)}">${escapeHtml(c.key === "#" ? i + 1 : l[c.key] ?? "")}</td>`)
-              .join("")}</tr>`
-        )
-        .join("")}</tbody>
-      ${lineTotals
-        ? `<tfoot><tr style="background:#f8fafc;font-weight:700;">${lineColumns
+ const customLinesHtml =
+  lineColumns && lines.length
+    ? `<table class="pd-items" style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;margin-bottom:12px;">
+      <thead>
+        <tr style="background:#f1f5f9;">
+          ${lineColumns
+            .map((c) => `<th class="${c.align === "right" || c.align === "center" ? "pd-num" : ""}" style="padding:5px 8px;text-align:${c.align || "left"};${type === "big_chick" ? "color:#000!important;font-weight:700!important;-webkit-text-fill-color:#000!important;" : ""}">${escapeHtml(c.label)}</th>`)
+            .join("")}
+        </tr>
+      </thead>
+      <tbody>
+        ${lines
           .map(
-            (c, i) =>
-              `<td style="padding:6px 8px;border-top:2px solid #cbd5e1;text-align:${c.align || "left"};">${escapeHtml(lineTotals[i] ?? "")}</td>`
+            (l, i) =>
+              `<tr>${lineColumns
+                .map((c) => `<td class="${colClass(c)}" style="${cellStyle(c.align)}${type === "big_chick" ? "color:#000!important;font-weight:700!important;-webkit-text-fill-color:#000!important;" : ""}">${escapeHtml(c.key === "#" ? i + 1 : l[c.key] ?? "")}</td>`)
+                .join("")}</tr>`
           )
-          .join("")}</tr></tfoot>`
+          .join("")}
+      </tbody>
+      ${lineTotals
+        ? `<tfoot>
+            <tr style="background:#f8fafc;font-weight:700;">
+              ${lineColumns
+                .map(
+                  (c, i) =>
+                    `<td style="padding:6px 8px;border-top:2px solid #cbd5e1;text-align:${c.align || "left"};${type === "big_chick" ? "color:#000!important;font-weight:700!important;-webkit-text-fill-color:#000!important;" : ""}">${escapeHtml(lineTotals[i] ?? "")}</td>`
+                )
+                .join("")}
+            </tr>
+          </tfoot>`
         : ""
       }</table>`
-      : "";
-
+    : "";
   const linesHtml = customLinesHtml
     ? customLinesHtml
     : lines.length
@@ -1019,12 +1037,36 @@ export function printA4Memo({
     .pd-detail { margin-bottom: 12px; }
     .pd-sheet[data-fit] .amount-box { padding: 6px 12px; margin: 2px 0 6px; }
     .pd-sheet[data-fit] .pd-detail td { padding-top: 2px; padding-bottom: 2px; }
+        .pd-customer-refund .pd-foot {
+      display: block;
+      width: 100%;
+      text-align: center;
+    }
+
+    .pd-customer-refund .pd-sigs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      width: 100%;
+      text-align: center;
+    }
+
+    .pd-customer-refund .pd-thanks {
+      display: block;
+      width: 100%;
+      text-align: center;
+    }
+
+    .pd-customer-refund .pd-strip {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+    }
     ${PRINT_DOC_CSS}
   </style>
 </head>
 <body>
-  <div class="pd-sheet pd-standalone">
-    ${buildDocHeaderHtml({ type, code, date, isBn })}
+<div class="pd-sheet pd-standalone ${type === "customer_refund" ? "pd-customer-refund" : ""}">    ${buildDocHeaderHtml({ type, code, date, isBn })}
     <div class="pd-body">
       ${hideAmount ? "" : `<div class="amount-box">
         <span class="pd-amount-label">${amountLabel ? escapeHtml(amountLabel) : isBn ? "মোট পরিমাণ (Total Amount)" : "Total Amount"}</span>
@@ -1044,3 +1086,671 @@ export function printA4Memo({
   printHtmlDocument(fullHtml, { fitOnePage: true });
 }
 
+// ─────────────────────────────────────────────────────────────
+// Sales Memo List — Dedicated Multi-page Print / PDF
+// ─────────────────────────────────────────────────────────────
+export function printSalesMemoReport({
+  title = "Sales Memo Report",
+  subtitle = "",
+  businessName = "Munshi Poultry Corner",
+  columns = [],
+  data = [],
+  totals = [],
+  metaLines = [],
+}) {
+  if (!Array.isArray(data) || data.length === 0) {
+    console.warn("printSalesMemoReport: No sales data.");
+    return;
+  }
+
+  const isBn = (localStorage.getItem("erp_lang") || "bn") === "bn";
+
+  const currentDate = new Date().toLocaleString(
+    isBn ? "bn-BD" : "en-GB",
+    {
+      timeZone: "Asia/Dhaka",
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    }
+  );
+
+  // Oldest memo first, newest memo last.
+  const sortedRows = data
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => {
+      const dateA = new Date(
+        a.row.salesDate || a.row.createdAt || 0
+      ).getTime();
+
+      const dateB = new Date(
+        b.row.salesDate || b.row.createdAt || 0
+      ).getTime();
+
+      return (dateA - dateB) || (a.index - b.index);
+    })
+    .map((item) => item.row);
+
+  // Original columns:
+  // Date, Time, Sales Code, Category, Customer, Products,
+  // Quantity, Total, Paid, Due, Payment Type, Payment Status.
+  // Date + Time become one column.
+  const printableCols = columns.filter(
+    (c) => !isIgnoredColumn(c.header, c.accessor) && !c.isAction
+  );
+
+  const dateCol = printableCols.find(
+    (c) => c.accessor === "salesDate"
+  );
+
+  const timeCol = printableCols.find(
+    (c) => c.accessor === "salesTime"
+  );
+
+  const reportCols = printableCols.filter(
+    (c) => c.accessor !== "salesTime"
+  );
+
+  const getCellValue = (col, row, index) => {
+    if (typeof col.render === "function") {
+      try {
+        return extractTextFromReact(
+          col.render(row, row[col.accessor], index)
+        );
+      } catch {
+        return row[col.accessor] ?? "-";
+      }
+    }
+
+    const value = col.accessor ? row[col.accessor] : "";
+
+    if (value === null || value === undefined) return "-";
+
+    if (typeof value === "object") {
+      return value.name || value.title || value.code || "-";
+    }
+
+    return String(value);
+  };
+
+  const getNumber = (value) => {
+    const number = Number(
+      String(value ?? 0).replace(/,/g, "")
+    );
+
+    return Number.isFinite(number) ? number : 0;
+  };
+
+  const money = (value) =>
+    getNumber(value).toLocaleString("en-BD", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
+  const quantity = (value) =>
+    getNumber(value).toLocaleString("en-BD", {
+      maximumFractionDigits: 2,
+    });
+
+  const sumRows = (rows, getter) =>
+    rows.reduce((sum, row) => sum + getter(row), 0);
+
+  const getQuantity = (row) => {
+    if (row.totalQuantity !== undefined && row.totalQuantity !== null) {
+      return getNumber(row.totalQuantity);
+    }
+
+    return Array.isArray(row.items)
+      ? row.items.reduce(
+        (sum, item) =>
+          sum + getNumber(item.quantity ?? item.qty),
+        0
+      )
+      : 0;
+  };
+
+  const getDue = (row) =>
+    getNumber(
+      row.dueAmount ??
+      (getNumber(row.grandTotal) - getNumber(row.paidAmount))
+    );
+
+  const makeTotalRow = (rows, label, grand = false) => {
+    const values = [
+      label,
+      "",
+      `${rows.length} memo(s)`,
+      "",
+      "",
+      "",
+      quantity(sumRows(rows, getQuantity)),
+      money(sumRows(rows, (r) => getNumber(r.grandTotal))),
+      money(sumRows(rows, (r) => getNumber(r.paidAmount))),
+      money(sumRows(rows, getDue)),
+      "",
+      "",
+    ];
+
+    return `
+      <tr class="${grand ? "grand-total-row" : "page-total-row"}">
+        ${values
+        .map(
+          (value, index) =>
+            `<td class="${index >= 6 && index <= 9 ? "text-right tabular-nums" : ""}">${escapeHtml(value)}</td>`
+        )
+        .join("")}
+      </tr>
+    `;
+  };
+
+  const headerCells = `
+    <tr>
+      <th class="text-center">#</th>
+      ${reportCols
+      .map((col) => {
+        const label =
+          col.accessor === "salesDate"
+            ? "Date & Time (BD)"
+            : col.header;
+
+        return `<th class="${detectAlignment(col)}">${escapeHtml(label || "")}</th>`;
+      })
+      .join("")}
+    </tr>
+  `;
+
+  const makeDataRow = (row, index) => {
+    const cells = reportCols.map((col) => {
+      let value = "";
+
+      if (col.accessor === "salesDate") {
+        const date = dateCol
+          ? getCellValue(dateCol, row, index)
+          : "-";
+
+        const time = timeCol
+          ? getCellValue(timeCol, row, index)
+          : "-";
+
+        value = `
+          <div>${escapeHtml(date)}</div>
+          <div class="sales-time">${escapeHtml(time)}</div>
+        `;
+      } else {
+        value = getCellValue(col, row, index);
+
+        if (col.accessor === "items") {
+          value = String(value || "-")
+            .split(" | ")
+            .map((line) => `<div class="product-line">${escapeHtml(line)}</div>`)
+            .join("");
+        } else {
+          value = escapeHtml(value || "-");
+        }
+      }
+
+      const noWrap = [
+        "grandTotal",
+        "paidAmount",
+        "dueAmount",
+      ].includes(col.accessor);
+
+      return `
+        <td class="${detectAlignment(col)} ${noWrap ? "no-wrap" : ""}">
+          ${value}
+        </td>
+      `;
+    }).join("");
+
+    return `
+      <tr>
+        <td class="text-center text-muted font-mono">${index + 1}</td>
+        ${cells}
+      </tr>
+    `;
+  };
+
+  const metaHtml = Array.isArray(metaLines)
+    ? `<div class="report-filters">
+        ${metaLines
+      .filter((m) => m && m.label)
+      .map(
+        (m) => `
+              <div class="report-filter">
+                <span class="rf-label">${escapeHtml(m.label)}:</span>
+                <span class="rf-value">${escapeHtml(
+          m.value ?? "-"
+        )}</span>
+              </div>
+            `
+      )
+      .join("")}
+      </div>`
+    : "";
+
+  const headerHtml = `
+    <div class="report-header">
+      <div style="flex:1;min-width:0">
+        ${reportBrandHtml()}
+      </div>
+      <div class="report-meta">
+        <h2 class="report-title">${escapeHtml(title)}</h2>
+        ${subtitle
+      ? `<div class="report-subtitle">${escapeHtml(subtitle)}</div>`
+      : ""}
+        <div class="print-date">
+          ${isBn ? "প্রিন্টের সময় ও তারিখ:" : "Printed on:"}
+          ${escapeHtml(currentDate)}
+        </div>
+      </div>
+    </div>
+    ${metaHtml}
+  `;
+
+  const allRowsHtml = sortedRows
+    .map((row, index) => makeDataRow(row, index))
+    .join("");
+
+  const fullHtml = `<!DOCTYPE html>
+<html lang="${isBn ? "bn" : "en"}">
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(title)} - ${escapeHtml(businessName)}</title>
+
+  <style>
+    ${PRINT_DOC_CSS}
+
+    @page {
+      size: A4 landscape;
+      margin: 8mm !important;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #fff;
+      color: #0f172a;
+      font-family: ${PRINT_FONT_STACK};
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .sales-page {
+      width: 281mm;
+      height: 194mm;
+      overflow: hidden;
+      break-after: page;
+      page-break-after: always;
+    }
+
+    .sales-page:last-child {
+      break-after: auto;
+      page-break-after: auto;
+    }
+
+    .report-container {
+      width: 100%;
+      padding: 2mm 3mm;
+    }
+
+    .report-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 2px solid #0284c7;
+    }
+
+    .report-meta {
+      text-align: right;
+    }
+
+    .report-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0369a1;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin: 0;
+    }
+
+    .report-subtitle {
+      font-size: 12px !important;
+      font-weight: 800 !important;
+      color: #0f172a !important;
+      margin-top: 2px;
+    }
+
+    .print-date {
+      font-size: 12px !important;
+      font-weight: 800 !important;
+      color: #0f172a !important;
+      margin-top: 3px;
+      margin-top: 3px;
+      margin-left: 3px;
+    }
+
+    .report-filters {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2px 14px;
+      margin: 0 0 8px;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      background: #f8fafc;
+      font-size: 11px;
+    }
+
+    .rf-label {
+      color: #000000 !important;
+      font-weight: 700 !important;
+    }
+
+    .rf-value {
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    table.clean-table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+      table-layout: auto;
+      margin-top: 4px;
+    }
+
+    table.clean-table th {
+      background: #f1f5f9 !important;
+      color: #334155 !important;
+      font-weight: 700 !important;
+      font-size: 11.5px !important;
+      padding: 6px 7px !important;
+      border: 1px solid #cbd5e1 !important;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    table.clean-table td {
+      overflow-wrap: anywhere;
+      padding: 4.5px 7px !important;
+      border: 1px solid #e2e8f0 !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      color: #1e293b !important;
+      vertical-align: middle !important;
+    }
+
+    table.clean-table tbody tr:nth-child(even) {
+      background: #f8fafc !important;
+    }
+
+    .text-left { text-align: left !important; }
+    .text-center { text-align: center !important; }
+    .text-right { text-align: right !important; }
+    .font-mono { font-family: ui-monospace, monospace !important; }
+    .text-muted { color: #64748b !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    .sales-time {
+      white-space: nowrap;
+      font-size: 10px;
+    }
+
+    .product-line {
+      display: block;
+      white-space: normal;
+      margin-bottom: 2px;
+    }
+
+    .no-wrap {
+      white-space: nowrap !important;
+      overflow-wrap: normal !important;
+    }
+
+    .page-total-row td,
+    .grand-total-row td {
+      background: #f1f5f9 !important;
+      border-top: 2px solid #94a3b8 !important;
+      border-bottom: 2px solid #94a3b8 !important;
+      font-weight: 800 !important;
+      white-space: nowrap;
+    }
+
+    .grand-total-row td {
+      background: #e2e8f0 !important;
+    }
+
+    .sales-measure {
+      position: absolute;
+      left: -100000px;
+      top: 0;
+      width: 281mm;
+      visibility: hidden;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="sales-report-root"></div>
+
+  <div class="sales-measure" id="sales-measure">
+    <div id="measure-first-header">${headerHtml}</div>
+    <table class="clean-table">
+      <thead>${headerCells}</thead>
+      <tbody>${allRowsHtml}</tbody>
+    </table>
+    <table class="clean-table">
+      <tbody>
+        ${makeTotalRow(sortedRows, "Page Total")}
+        ${makeTotalRow(sortedRows, "Grand Total", true)}
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>`;
+
+  printHtmlDocument(fullHtml, {
+    landscape: true,
+
+    prepareDocument: async (doc) => {
+      const root = doc.getElementById("sales-report-root");
+      const measure = doc.getElementById("sales-measure");
+
+      const header = doc.getElementById("measure-first-header");
+      const measureTables = measure.querySelectorAll("table");
+
+      const measureTable = measureTables[0];
+      const totalTable = measureTables[1];
+
+      const sourceRows = Array.from(
+        measureTable.querySelectorAll("tbody tr")
+      );
+
+      const tableHeader = measureTable.querySelector("thead").cloneNode(true);
+      const measuredTableHeader = measureTable
+        .querySelector("thead")
+        .getBoundingClientRect();
+
+      const pageTotalSample = totalTable.querySelector(
+        ".page-total-row"
+      );
+
+      const grandTotalSample = totalTable.querySelector(
+        ".grand-total-row"
+      );
+
+      const pxPerMm = 96 / 25.4;
+      const availableHeight = 194 * pxPerMm;
+
+      const headerHeight = header.getBoundingClientRect().height;
+      const tableHeaderHeight = measuredTableHeader.height;
+
+      const pageTotalHeight =
+        pageTotalSample.getBoundingClientRect().height;
+
+      const grandTotalHeight =
+        grandTotalSample.getBoundingClientRect().height;
+
+      const rowHeights = sourceRows.map(
+        (row) => row.getBoundingClientRect().height
+      );
+
+      const groups = [];
+      let currentRows = [];
+      let usedHeight = 0;
+      let pageIndex = 0;
+
+      for (let i = 0; i < sourceRows.length; i++) {
+        const startHeight =
+          (pageIndex === 0 ? headerHeight : 0) +
+          tableHeaderHeight +
+          pageTotalHeight;
+
+        const availableForRows = Math.max(
+          0,
+          availableHeight - startHeight
+        );
+
+        const nextHeight = rowHeights[i];
+
+        if (
+          currentRows.length > 0 &&
+          usedHeight + nextHeight > availableForRows
+        ) {
+          groups.push(currentRows);
+          currentRows = [];
+          usedHeight = 0;
+          pageIndex++;
+        }
+
+        currentRows.push(sourceRows[i]);
+        usedHeight += nextHeight;
+      }
+
+      if (currentRows.length) {
+        groups.push(currentRows);
+      }
+      // Ensure the final page has enough room for Grand Total.
+      if (groups.length > 0) {
+        const lastGroup = groups[groups.length - 1];
+
+        const getGroupHeight = (rows) =>
+          rows.reduce((sum, row) => {
+            const index = sourceRows.indexOf(row);
+            return sum + (index >= 0 ? rowHeights[index] : 0);
+          }, 0);
+
+        const finalPageStartHeight =
+          tableHeaderHeight +
+          pageTotalHeight +
+          grandTotalHeight;
+
+        const finalPageAvailable =
+          availableHeight - finalPageStartHeight;
+
+        if (groups.length > 0) {
+          const lastGroup = groups[groups.length - 1];
+
+          const getRowsHeight = (rows) =>
+            rows.reduce((sum, row) => {
+              const index = sourceRows.indexOf(row);
+              return sum + (index >= 0 ? rowHeights[index] : 0);
+            }, 0);
+
+          const finalPageStartHeight =
+            tableHeaderHeight +
+            pageTotalHeight +
+            grandTotalHeight;
+
+          const finalPageAvailable =
+            availableHeight - finalPageStartHeight;
+
+          if (getRowsHeight(lastGroup) > finalPageAvailable) {
+            const finalRows = [];
+
+            while (
+              lastGroup.length > 1 &&
+              getRowsHeight(lastGroup) > finalPageAvailable
+            ) {
+              finalRows.unshift(lastGroup.pop());
+            }
+
+            if (finalRows.length > 0) {
+              groups.push(finalRows);
+            }
+          }
+        }
+      }
+
+      groups.forEach((rows, pageIndex) => {
+        const page = doc.createElement("section");
+        page.className = "sales-page";
+
+        if (pageIndex === 0) {
+          const firstHeader = header.cloneNode(true);
+          page.appendChild(firstHeader);
+        }
+
+        const table = doc.createElement("table");
+        table.className = "clean-table";
+
+        table.appendChild(tableHeader.cloneNode(true));
+
+        const tbody = doc.createElement("tbody");
+
+        rows.forEach((row) => {
+          tbody.appendChild(row.cloneNode(true));
+        });
+
+        table.appendChild(tbody);
+
+        const tfoot = doc.createElement("tbody");
+
+        const pageRows = rows.map((row) => {
+          const rowIndex = sourceRows.indexOf(row);
+          return sortedRows[rowIndex];
+        });
+
+        const pageTotalHolder = doc.createElement("tbody");
+        pageTotalHolder.innerHTML = makeTotalRow(
+          pageRows,
+          "Page Total"
+        );
+
+        const pageTotal = pageTotalHolder.firstElementChild;
+        tfoot.appendChild(pageTotal);
+
+        if (pageIndex === groups.length - 1) {
+          const grandTotalHolder = doc.createElement("tbody");
+          grandTotalHolder.innerHTML = makeTotalRow(
+            sortedRows,
+            "Grand Total",
+            true
+          );
+
+          const grandTotal = grandTotalHolder.firstElementChild;
+          tfoot.appendChild(grandTotal);
+        }
+
+        table.appendChild(tfoot);
+        page.appendChild(table);
+        root.appendChild(page);
+      });
+
+      measure.remove();
+    },
+  });
+}

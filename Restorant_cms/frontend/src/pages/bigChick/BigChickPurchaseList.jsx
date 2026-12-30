@@ -256,7 +256,7 @@ export default function BigChickPurchaseList() {
             key={b.key}
             type="button"
             onClick={() => setStatus(b.key)}
-            className={`px-3 py-1 text-xs font-bold rounded-full border ${b.cls} ${status === b.key ? "bg-gray-900 !text-white !border-gray-900" : "bg-white hover:bg-gray-50"}`}
+            className={`px-3 py-1 text-xs font-bold rounded-full border ${b.cls} ${status === b.key ? "bg-gray-900 text-white! border-gray-900!" : "bg-white hover:bg-gray-50"}`}
           >
             {b.label}
           </button>
@@ -366,7 +366,7 @@ export default function BigChickPurchaseList() {
                       <div className="font-medium text-gray-800">{l.customerName || "-"}</div>
                       {l.customerMobile && <div className="text-[11px] text-gray-500">{l.customerMobile}</div>}
                     </td>
-                    <td className="py-2 px-3 text-gray-700 min-w-[140px]">{l.description || "-"}</td>
+                    <td className="py-2 px-3 text-gray-700 min-w-35">{l.description || "-"}</td>
                     <td className="py-2 px-3 text-right tabular-nums">{num(l.pieces)}</td>
                     <td className="py-2 px-3 text-right tabular-nums">{num(l.weightKg)}</td>
                     <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">

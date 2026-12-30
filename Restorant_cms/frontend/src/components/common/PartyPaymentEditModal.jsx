@@ -97,7 +97,7 @@ export default function PartyPaymentEditModal({ isOpen, onClose, onSaved, paymen
   const label = (bn, en) => <label className="block text-xs font-semibold text-slate-600 mb-1">{isBn ? bn : en}</label>;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3">
+    <div className="fixed inset-0 z-70 flex items-center justify-center bg-black/60 p-3">
       <form onSubmit={handleSave} className="bg-white rounded-md shadow-2xl w-full max-w-lg border border-[#d2d6de] flex flex-col max-h-[92vh]">
         <div className="bg-[#3c8dbc] text-white px-4 py-3 flex items-center justify-between rounded-t-md">
           <div className="flex items-center gap-2 font-semibold text-sm">

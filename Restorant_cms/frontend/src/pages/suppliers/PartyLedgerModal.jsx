@@ -107,7 +107,7 @@ export default function PartyLedgerModal({
     if (!isPrintStatementOpen) return undefined;
     const style = document.createElement("style");
     style.id = "ledger-statement-page-style";
-    style.textContent = "@media print { @page { size: A4 portrait; margin: 8mm !important; } }";
+    style.textContent = "@media print { @page { size: A4 portrait; margin: 4mm !important; } }";
     document.head.appendChild(style);
     document.body.classList.add("print-ledger-statement");
     return () => {
@@ -246,8 +246,8 @@ export default function PartyLedgerModal({
   const dueHeader = isCustomer
     ? (isBn ? "বিক্রয় / দাবি (৳)" : "Sale / Debit (৳)")
     : isBigChick
-    ? (isBn ? "বড় মুরগি / উত্তোলন (৳)" : "Big Chick / Debit (৳)")
-    : (isBn ? "ক্রয় / দেনা (৳)" : "Purchase / Credit (৳)");
+      ? (isBn ? "বড় মুরগি / উত্তোলন (৳)" : "Big Chick / Debit (৳)")
+      : (isBn ? "ক্রয় / দেনা (৳)" : "Purchase / Credit (৳)");
   const paidHeader = customerLike
     ? (isBn ? "জমা / আদায় (৳)" : "Paid / Credit (৳)")
     : (isBn ? "পরিশোধ (৳)" : "Paid / Debit (৳)");
@@ -326,8 +326,8 @@ export default function PartyLedgerModal({
                 {isCustomer
                   ? isBn ? "গ্রাহক খতিয়ান ও হালখাতা" : "Customer Ledger & Account Statement"
                   : isBigChick
-                  ? isBn ? "বড় মুরগি ক্রেতা খতিয়ান" : "Big Chick Buyer Ledger & Statement"
-                  : isBn ? "মহাজন খতিয়ান হিসাব" : "Supplier Ledger & Statement"}
+                    ? isBn ? "বড় মুরগি ক্রেতা খতিয়ান" : "Big Chick Buyer Ledger & Statement"
+                    : isBn ? "মহাজন খতিয়ান হিসাব" : "Supplier Ledger & Statement"}
               </h3>
               <p className="text-xs text-blue-100 font-medium">
                 {partyName} ({partyCode}) | {party.mobile || (isBn ? "মোবাইল নম্বর নেই" : "No Mobile")}
@@ -395,11 +395,10 @@ export default function PartyLedgerModal({
             type="button"
             data-active={activeTab === "ledger"}
             onClick={() => setActiveTab("ledger")}
-            className={`py-2.5 px-3 flex items-center space-x-2 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer ${
-              activeTab === "ledger"
-                ? "border-[#3c8dbc] text-[#3c8dbc]"
-                : "border-transparent text-slate-500 hover:text-slate-800"
-            }`}
+            className={`py-2.5 px-3 flex items-center space-x-2 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer ${activeTab === "ledger"
+              ? "border-[#3c8dbc] text-[#3c8dbc]"
+              : "border-transparent text-slate-500 hover:text-slate-800"
+              }`}
           >
             <BookOpen className="w-4 h-4" />
             <span>{isBn ? "📒 পূর্ণাঙ্গ খতিয়ান বিবরণী" : "📒 Account Ledger Statement"}</span>
@@ -411,11 +410,10 @@ export default function PartyLedgerModal({
             type="button"
             data-active={activeTab === "payments"}
             onClick={() => setActiveTab("payments")}
-            className={`py-2.5 px-3 flex items-center space-x-2 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer ${
-              activeTab === "payments"
-                ? "border-[#3c8dbc] text-[#3c8dbc]"
-                : "border-transparent text-slate-500 hover:text-slate-800"
-            }`}
+            className={`py-2.5 px-3 flex items-center space-x-2 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer ${activeTab === "payments"
+              ? "border-[#3c8dbc] text-[#3c8dbc]"
+              : "border-transparent text-slate-500 hover:text-slate-800"
+              }`}
           >
             <Receipt className="w-4 h-4" />
             <span>{isBn ? "📜 পেমেন্ট রসিদ হিস্ট্রি" : "📜 Payment Receipts History"}</span>
@@ -525,8 +523,8 @@ export default function PartyLedgerModal({
                         {isCustomer
                           ? (isBn ? "মোট বিক্রয় / দাবি" : "Total Sale / Debit")
                           : isBigChick
-                          ? (isBn ? "মোট বড় মুরগি / উত্তোলন" : "Total Big Chick / Withdraw (Debit)")
-                          : (isBn ? "মোট ক্রয় / দেনা" : "Total Purchase / Credit")}
+                            ? (isBn ? "মোট বড় মুরগি / উত্তোলন" : "Total Big Chick / Withdraw (Debit)")
+                            : (isBn ? "মোট ক্রয় / দেনা" : "Total Purchase / Credit")}
                       </span>
                       <span className="font-bold text-rose-700 tabular-nums">
                         ৳ {totalDebit.toLocaleString(undefined, { minimumFractionDigits: 2 })}
@@ -552,21 +550,25 @@ export default function PartyLedgerModal({
                 </div>
 
                 <div className="overflow-x-auto border border-[#d2d6de] rounded-sm">
-                  <TableScroll><table className="w-full text-left text-xs sm:text-sm border-collapse min-w-[1000px]">
+                  <TableScroll><table className="w-full text-left text-xs sm:text-sm border-collapse min-w-250">
                     <thead className="bg-[#f4f6f9] text-slate-700 font-bold border-b border-[#d2d6de]">
                       <tr>
                         <th className="px-3 py-2.5 w-10 text-center">#</th>
-                        <th className="px-3 py-2.5 whitespace-nowrap">{isBn ? "তারিখ" : "Date"}</th>
-                        <th className="px-3 py-2.5 whitespace-nowrap">{isBn ? "সময় (BD)" : "Time (BD)"}</th>
+                        <th className="px-3 py-2.5 whitespace-nowrap">
+                          {isBn ? "তারিখ ও সময় (BD)" : "Date & Time (BD)"}
+                        </th>
                         <th className="px-3 py-2.5 whitespace-nowrap">{isBn ? "রেফারেন্স / কোড" : "Ref / Code"}</th>
                         <th className="px-3 py-2.5">{isBn ? "বিবরণ" : "Particulars"}</th>
+                        <th className="px-3 py-2.5 whitespace-nowrap">
+                          Product Details
+                        </th>
                         <th className="px-3 py-2.5 whitespace-nowrap">{isBn ? "পেমেন্ট মেথড" : "Payment Method"}</th>
                         <th className="px-3 py-2.5 text-right whitespace-nowrap text-rose-700">
                           {isCustomer
                             ? (isBn ? "বিক্রয় / দাবি (৳)" : "Sale / Debit (৳)")
                             : isBigChick
-                            ? (isBn ? "বড় মুরগি / উত্তোলন (৳)" : "Big Chick / Debit (৳)")
-                            : (isBn ? "ক্রয় / দেনা (৳)" : "Purchase / Credit (৳)")}
+                              ? (isBn ? "বড় মুরগি / উত্তোলন (৳)" : "Big Chick / Debit (৳)")
+                              : (isBn ? "ক্রয় / দেনা (৳)" : "Purchase / Credit (৳)")}
                         </th>
                         <th className="px-3 py-2.5 text-right whitespace-nowrap text-emerald-700">
                           {customerLike
@@ -609,135 +611,138 @@ export default function PartyLedgerModal({
 
                           return (
                             <React.Fragment key={idx}>
-                            {/* Newest-first: a day's closing balance sits ABOVE that day's rows */}
-                            {dayEnd && (
-                              <tr className="bg-amber-50/70 border-y border-amber-200">
-                                <td colSpan={6} className="px-3 py-1.5 text-right text-xs font-bold text-amber-900 uppercase tracking-wide">
-                                  {isBn ? "দিনের শেষ ব্যালেন্স" : "End-of-day balance"} — {fmtDate(row.date)}
-                                </td>
-                                <td colSpan={3} className={`px-3 py-1.5 text-right text-xs font-black tabular-nums ${dayEnd.badgeClass}`}>
-                                  {dayEnd.dueText} ({dayEnd.label})
-                                </td>
-                                <td className="bg-amber-50/70"></td>
-                              </tr>
-                            )}
-                            <tr className="hover:bg-cyan-50/20 transition">
-                              <td className="px-3 py-2.5 text-center text-gray-400 font-medium">{row.serial ?? idx + 1}</td>
-                              <td className="px-3 py-2.5 whitespace-nowrap text-gray-700 font-medium">
-                                {fmtDate(row.date)}
-                              </td>
-                              <td className="px-3 py-2.5 whitespace-nowrap text-gray-500 font-mono text-xs">
-                                {fmtTime(row.date)}
-                              </td>
-                              <td className="px-3 py-2.5 font-mono text-cyan-800 font-bold whitespace-nowrap">
-                                {row.code || "-"}
-                              </td>
-                              <td className="px-3 py-2.5">
-                                <span className={`inline-block px-2 py-0.5 rounded text-xs font-semibold border mr-2 ${badgeClass}`}>
-                                  {row.type}
-                                </span>
-                                <span className="text-gray-800 font-medium">{row.description}</span>
-                                {row.bigChick && (
-                                  <div className="mt-1 grid grid-cols-2 xl:grid-cols-4 gap-x-3 gap-y-0.5 text-[11px] text-amber-900 bg-amber-50/60 border border-amber-200 rounded px-2 py-1">
-                                    <span><b>{isBn ? "কাস্টমার" : "Customer"}:</b> {row.bigChick.customerName || "-"}</span>
-                                    <span><b>{isBn ? "বিক্রয় তারিখ" : "Sell Date"}:</b> {fmtDate(row.bigChick.sellDate)}</span>
-                                    <span><b>{isBn ? "পিস" : "Pieces"}:</b> {row.bigChick.pieces}</span>
-                                    <span><b>{isBn ? "ওজন" : "Weight"}:</b> {row.bigChick.weightKg} kg</span>
-                                    <span><b>{isBn ? "মান / বিবরণ" : "Quality"}:</b> {row.bigChick.description || "-"}</span>
-                                    <span><b>{isBn ? "দর" : "Rate"}:</b> ৳{Number(row.bigChick.rate).toLocaleString()}</span>
-                                    <span><b>{isBn ? "মেমো নং" : "Memo No"}:</b> {row.bigChick.memoCode}</span>
-                                    <span><b>{isBn ? "মেমো তৈরি" : "Memo Created"}:</b> {fmtDate(row.bigChick.memoDate)}</span>
+                              {/* Newest-first: a day's closing balance sits ABOVE that day's rows */}
+                              {dayEnd && (
+                                <tr className="bg-amber-50/70 border-y border-amber-200">
+                                  <td colSpan={6} className="px-3 py-1.5 text-right text-xs font-bold text-amber-900 uppercase tracking-wide">
+                                    {isBn ? "দিনের শেষ ব্যালেন্স" : "End-of-day balance"} — {fmtDate(row.date)}
+                                  </td>
+                                  <td colSpan={3} className={`px-3 py-1.5 text-right text-xs font-black tabular-nums ${dayEnd.badgeClass}`}>
+                                    {dayEnd.dueText} ({dayEnd.label})
+                                  </td>
+                                  <td className="bg-amber-50/70"></td>
+                                </tr>
+                              )}
+                              <tr className="hover:bg-cyan-50/20 transition">
+                                <td className="px-3 py-2.5 text-center text-gray-400 font-medium">{row.serial ?? idx + 1}</td>
+                                <td className="px-3 py-2.5 whitespace-nowrap text-gray-700 font-semibold">
+                                  <div>{fmtDate(row.date)}</div>
+                                  <div className="text-gray-500 font-mono text-xs mt-0.5">
+                                    {fmtTime(row.date)}
                                   </div>
-                                )}
-                                {detailRows.length > 0 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleRow(rowKey)}
-                                    className="ml-2 inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-300 rounded hover:bg-amber-100 cursor-pointer"
-                                  >
-                                    {isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-                                    {isBn ? "বিস্তারিত" : "Details"} ({detailRows.length})
-                                  </button>
-                                )}
-                              </td>
-                              <td className="px-3 py-2.5 whitespace-nowrap text-xs font-semibold text-slate-600">
-                                {row.method && row.method !== "-" ? row.method : "—"}
-                              </td>
-                              <td className="px-3 py-2.5 text-right font-bold tabular-nums text-rose-700 whitespace-nowrap">
-                                {dueAmt(row) > 0 ? dueAmt(row).toLocaleString(undefined, { minimumFractionDigits: 2 }) : "-"}
-                              </td>
-                              <td className="px-3 py-2.5 text-right font-bold tabular-nums text-emerald-700 whitespace-nowrap">
-                                {paidAmt(row) > 0 ? paidAmt(row).toLocaleString(undefined, { minimumFractionDigits: 2 }) : "-"}
-                              </td>
-                              <td className="px-3 py-2.5 text-right font-black tabular-nums whitespace-nowrap bg-slate-50/60">
-                                {runBal < 0 ? (
-                                  <span className="text-emerald-700">
-                                    ৳ {Math.abs(runBal).toLocaleString(undefined, { minimumFractionDigits: 2 })} ({isBn ? "অগ্রিম জমা" : "Advance Credit"})
+                                </td>
+                                <td className="px-3 py-2.5 font-mono text-cyan-800 font-bold whitespace-nowrap">
+                                  {row.code || "-"}
+                                </td>
+                                <td className="px-3 py-2.5">
+                                  <span className={`inline-block px-2 py-0.5 rounded text-xs font-semibold border mr-2 ${badgeClass}`}>
+                                    {row.type}
                                   </span>
-                                ) : runBal > 0 ? (
-                                  <span className="text-rose-700">
-                                    ৳ {runBal.toLocaleString(undefined, { minimumFractionDigits: 2 })} ({isBn ? "বাকি" : "Due"})
-                                  </span>
-                                ) : (
-                                  <span className="text-emerald-700">
-                                    ৳ 0.00 ({isBn ? "পরিশোধিত" : "Settled"})
-                                  </span>
-                                )}
-                              </td>
-                              <td className="px-3 py-2.5 text-xs text-gray-500 min-w-[160px] max-w-[280px] whitespace-normal break-words">
-                                {row.note || "-"}
-                              </td>
-                            </tr>
-                            {/* Big Chick: full line-by-line details, shown only on demand */}
-                            {isExpanded && detailRows.length > 0 && (
-                              <tr className="bg-amber-50/40">
-                                <td colSpan={3}></td>
-                                <td colSpan={7} className="px-3 py-2">
-                                  <TableScroll><table className="w-full max-w-3xl text-xs border border-amber-200 bg-white">
-                                    <thead className="bg-amber-100/70 text-amber-900">
-                                      <tr>
-                                        <th className="px-2 py-1 w-8 text-center">#</th>
-                                        <th className="px-2 py-1 text-left">{isBn ? "বিবরণ / ব্যাচ / জাত" : "Description / Batch"}</th>
-                                        <th className="px-2 py-1 text-right">{isBn ? "পিস" : "Pieces"}</th>
-                                        <th className="px-2 py-1 text-right">{isBn ? "ওজন (কেজি)" : "Weight (kg)"}</th>
-                                        <th className="px-2 py-1 text-right">{isBn ? "দর" : "Rate"}</th>
-                                        <th className="px-2 py-1 text-right">{isBn ? "চার্জ" : "Charge"}</th>
-                                        <th className="px-2 py-1 text-right">{isBn ? "মোট (৳)" : "Total (৳)"}</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-amber-100">
-                                      {detailRows.map((d, di) => (
-                                        <tr key={di}>
-                                          <td className="px-2 py-1 text-center text-gray-400">{di + 1}</td>
-                                          <td className="px-2 py-1 text-gray-800">
-                                            {d.description || "-"}
-                                            {d.note ? <span className="text-gray-400"> — {d.note}</span> : null}
-                                          </td>
-                                          <td className="px-2 py-1 text-right tabular-nums">{d.pieces}</td>
-                                          <td className="px-2 py-1 text-right tabular-nums">{d.weightKg}</td>
-                                          <td className="px-2 py-1 text-right tabular-nums">{Number(d.rate).toLocaleString()}</td>
-                                          <td className="px-2 py-1 text-right tabular-nums">{d.charge ? Number(d.charge).toLocaleString() : "-"}</td>
-                                          <td className="px-2 py-1 text-right tabular-nums font-semibold">
-                                            {Number(d.total).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                  <span className="text-gray-800 font-medium">{row.description}</span>
+                                  {row.bigChick && (
+                                    <div className="mt-1 grid grid-cols-2 xl:grid-cols-4 gap-x-3 gap-y-0.5 text-[11px] text-amber-900 bg-amber-50/60 border border-amber-200 rounded px-2 py-1">
+                                      <span><b>{isBn ? "কাস্টমার" : "Customer"}:</b> {row.bigChick.customerName || "-"}</span>
+                                      <span><b>{isBn ? "বিক্রয় তারিখ" : "Sell Date"}:</b> {fmtDate(row.bigChick.sellDate)}</span>
+                                      <span><b>{isBn ? "পিস" : "Pieces"}:</b> {row.bigChick.pieces}</span>
+                                      <span><b>{isBn ? "ওজন" : "Weight"}:</b> {row.bigChick.weightKg} kg</span>
+                                      <span><b>{isBn ? "মান / বিবরণ" : "Quality"}:</b> {row.bigChick.description || "-"}</span>
+                                      <span><b>{isBn ? "দর" : "Rate"}:</b> ৳{Number(row.bigChick.rate).toLocaleString()}</span>
+                                      <span><b>{isBn ? "মেমো নং" : "Memo No"}:</b> {row.bigChick.memoCode}</span>
+                                      <span><b>{isBn ? "মেমো তৈরি" : "Memo Created"}:</b> {fmtDate(row.bigChick.memoDate)}</span>
+                                    </div>
+                                  )}
+                                  {detailRows.length > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleRow(rowKey)}
+                                      className="ml-2 inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-300 rounded hover:bg-amber-100 cursor-pointer"
+                                    >
+                                      {isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                                      {isBn ? "বিস্তারিত" : "Details"} ({detailRows.length})
+                                    </button>
+                                  )}
+                                </td>
+                                <td className="px-3 py-2.5 whitespace-pre-line text-xs font-semibold text-gray-900 min-w-37.5">
+                                  {row.productDetails || "—"}
+                                </td>
+                                <td className="px-3 py-2.5 whitespace-nowrap text-xs font-semibold text-slate-600">
+                                  {row.method && row.method !== "-" ? row.method : "—"}
+                                </td>
+                                <td className="px-3 py-2.5 text-right font-bold tabular-nums text-rose-700 whitespace-nowrap">
+                                  {dueAmt(row) > 0 ? dueAmt(row).toLocaleString(undefined, { minimumFractionDigits: 2 }) : "-"}
+                                </td>
+                                <td className="px-3 py-2.5 text-right font-bold tabular-nums text-emerald-700 whitespace-nowrap">
+                                  {paidAmt(row) > 0 ? paidAmt(row).toLocaleString(undefined, { minimumFractionDigits: 2 }) : "-"}
+                                </td>
+                                <td className="px-3 py-2.5 text-right font-black tabular-nums whitespace-nowrap bg-slate-50/60">
+                                  {runBal < 0 ? (
+                                    <span className="text-emerald-700">
+                                      ৳ {Math.abs(runBal).toLocaleString(undefined, { minimumFractionDigits: 2 })} ({isBn ? "অগ্রিম জমা" : "Advance Credit"})
+                                    </span>
+                                  ) : runBal > 0 ? (
+                                    <span className="text-rose-700">
+                                      ৳ {runBal.toLocaleString(undefined, { minimumFractionDigits: 2 })} ({isBn ? "বাকি" : "Due"})
+                                    </span>
+                                  ) : (
+                                    <span className="text-emerald-700">
+                                      ৳ 0.00 ({isBn ? "পরিশোধিত" : "Settled"})
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="px-3 py-2.5 text-xs text-gray-500 min-w-40 max-w-70 whitespace-normal wrap-break-word">
+                                  {row.note || "-"}
+                                </td>
+                              </tr>
+                              {/* Big Chick: full line-by-line details, shown only on demand */}
+                              {isExpanded && detailRows.length > 0 && (
+                                <tr className="bg-amber-50/40">
+                                  <td colSpan={3}></td>
+                                  <td colSpan={7} className="px-3 py-2">
+                                    <TableScroll><table className="w-full max-w-3xl text-xs border border-amber-200 bg-white">
+                                      <thead className="bg-amber-100/70 text-amber-900">
+                                        <tr>
+                                          <th className="px-2 py-1 w-8 text-center">#</th>
+                                          <th className="px-2 py-1 text-left">{isBn ? "বিবরণ / ব্যাচ / জাত" : "Description / Batch"}</th>
+                                          <th className="px-2 py-1 text-right">{isBn ? "পিস" : "Pieces"}</th>
+                                          <th className="px-2 py-1 text-right">{isBn ? "ওজন (কেজি)" : "Weight (kg)"}</th>
+                                          <th className="px-2 py-1 text-right">{isBn ? "দর" : "Rate"}</th>
+                                          <th className="px-2 py-1 text-right">{isBn ? "চার্জ" : "Charge"}</th>
+                                          <th className="px-2 py-1 text-right">{isBn ? "মোট (৳)" : "Total (৳)"}</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y divide-amber-100">
+                                        {detailRows.map((d, di) => (
+                                          <tr key={di}>
+                                            <td className="px-2 py-1 text-center text-gray-400">{di + 1}</td>
+                                            <td className="px-2 py-1 text-gray-800">
+                                              {d.description || "-"}
+                                              {d.note ? <span className="text-gray-400"> — {d.note}</span> : null}
+                                            </td>
+                                            <td className="px-2 py-1 text-right tabular-nums">{d.pieces}</td>
+                                            <td className="px-2 py-1 text-right tabular-nums">{d.weightKg}</td>
+                                            <td className="px-2 py-1 text-right tabular-nums">{Number(d.rate).toLocaleString()}</td>
+                                            <td className="px-2 py-1 text-right tabular-nums">{d.charge ? Number(d.charge).toLocaleString() : "-"}</td>
+                                            <td className="px-2 py-1 text-right tabular-nums font-semibold">
+                                              {Number(d.total).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                      <tfoot className="bg-amber-50 font-bold text-amber-900 border-t border-amber-200">
+                                        <tr>
+                                          <td colSpan={2} className="px-2 py-1 text-right">{isBn ? "মোট" : "Total"}</td>
+                                          <td className="px-2 py-1 text-right tabular-nums">{row.details.totalPieces}</td>
+                                          <td className="px-2 py-1 text-right tabular-nums">{row.details.totalKg}</td>
+                                          <td colSpan={2}></td>
+                                          <td className="px-2 py-1 text-right tabular-nums">
+                                            {Number(row.details.grandTotal).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                           </td>
                                         </tr>
-                                      ))}
-                                    </tbody>
-                                    <tfoot className="bg-amber-50 font-bold text-amber-900 border-t border-amber-200">
-                                      <tr>
-                                        <td colSpan={2} className="px-2 py-1 text-right">{isBn ? "মোট" : "Total"}</td>
-                                        <td className="px-2 py-1 text-right tabular-nums">{row.details.totalPieces}</td>
-                                        <td className="px-2 py-1 text-right tabular-nums">{row.details.totalKg}</td>
-                                        <td colSpan={2}></td>
-                                        <td className="px-2 py-1 text-right tabular-nums">
-                                          {Number(row.details.grandTotal).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                                        </td>
-                                      </tr>
-                                    </tfoot>
-                                  </table></TableScroll>
-                                </td>
-                              </tr>
-                            )}
+                                      </tfoot>
+                                    </table></TableScroll>
+                                  </td>
+                                </tr>
+                              )}
                             </React.Fragment>
                           );
                         })
@@ -760,7 +765,7 @@ export default function PartyLedgerModal({
         {activeTab === "payments" && (
           <div className="flex-1 overflow-y-auto p-3 sm:p-5 flex flex-col space-y-4">
             <div className="overflow-x-auto border border-[#d2d6de] rounded-sm">
-              <TableScroll><table className="w-full text-left text-xs sm:text-sm border-collapse min-w-[720px]">
+              <TableScroll><table className="w-full text-left text-xs sm:text-sm border-collapse min-w-180">
                 <thead className="bg-[#f4f6f9] text-slate-700 font-semibold border-b border-[#d2d6de]">
                   <tr>
                     <th className="px-3.5 py-2.5 w-10 text-center">#</th>
@@ -793,11 +798,10 @@ export default function PartyLedgerModal({
                           </td>
                           <td className="px-3.5 py-2.5">
                             <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${
-                                isIn
-                                  ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                                  : "bg-rose-50 text-rose-800 border border-rose-200"
-                              }`}
+                              className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${isIn
+                                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                : "bg-rose-50 text-rose-800 border border-rose-200"
+                                }`}
                             >
                               {isIn ? (
                                 <ArrowDownLeft className="w-3.5 h-3.5 mr-1 text-emerald-600" />
@@ -899,166 +903,325 @@ export default function PartyLedgerModal({
 
       {/* FULL PRINTABLE LEDGER STATEMENT MODAL */}
       {isPrintStatementOpen && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/75 p-2 sm:p-4 overflow-y-auto">
-          <div
-            id="ledger-statement-print"
-            data-density={statementDensity}
-            className="bg-white rounded-lg shadow-2xl w-full max-w-4xl p-6 sm:p-8 space-y-4 text-xs text-gray-900 border border-gray-300 relative print:p-0 print:border-none print:shadow-none print:w-full"
-          >
-            {/* Header / Actions for screen */}
-            <div className="flex items-center justify-between pb-3 border-b border-gray-200 print:hidden">
-              <div className="font-bold text-base text-gray-800 flex items-center space-x-2">
-                <FileText className="w-5 h-5 text-[#3c8dbc]" />
-                <span>খতিয়ান হিসাব বিবরণী প্রিন্ট প্রিভিউ (Print Preview)</span>
+        <div className="fixed inset-0 z-60 flex items-start justify-center bg-black/75 p-2 sm:p-4 overflow-y-auto">          <div
+          id="ledger-statement-print"
+          data-density={statementDensity}
+          className="bg-white rounded-lg shadow-2xl w-full max-w-4xl p-6 sm:p-8 space-y-4 text-xs text-gray-900 border border-gray-300 relative print:p-0 print:border-none print:shadow-none print:w-full print:max-w-none"
+        >
+          {/* Header / Actions for screen */}
+          <div className="sticky top-0 z-30 bg-white flex items-center justify-between pb-3 border-b border-gray-200 print:hidden">              <div className="font-bold text-base text-gray-800 flex items-center space-x-2">
+            <FileText className="w-5 h-5 text-[#3c8dbc]" />
+            <span>খতিয়ান হিসাব বিবরণী প্রিন্ট প্রিভিউ (Print Preview)</span>
+          </div>
+            <div className="flex items-center space-x-2">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white font-bold rounded flex items-center space-x-1.5 shadow-sm"
+              >
+                <Printer className="w-4 h-4" />
+                <span>এখনই প্রিন্ট করুন</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsPrintStatementOpen(false)}
+                className="p-1.5 text-gray-400 hover:text-gray-600 rounded hover:bg-gray-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Printable Document Body */}
+          <div className="ls-body space-y-4 print:space-y-3">
+            {/* Shared brand header */}
+            <style>{`
+  ${PRINT_DOC_CSS}
+
+ /* =========================================
+   PARTY LEDGER - LOGO SIZE
+========================================= */
+
+.ls-banner .pd-logo-box {
+  width: 20mm !important;
+  height: 20mm !important;
+}
+
+.ls-banner .pd-head.has-logo {
+  grid-template-columns: 25mm 1fr 15mm !important;
+}
+
+
+/* =========================================
+   PARTY LEDGER - SHOP NAME
+========================================= */
+
+.ls-banner .pd-head .pd-brand-bn,
+.ls-banner .pd-brand-bn {
+  font-size: 25px !important;
+  line-height: 1.2 !important;
+  color: #000000 !important;
+  font-weight: 900 !important;
+}
+
+.ls-banner .pd-head .pd-brand-en,
+.ls-banner .pd-brand-en {
+  font-size: 18px !important;
+  line-height: 1.2 !important;
+  color: #000000 !important;
+  font-weight: 900 !important;
+}
+
+
+/* =========================================
+   PARTY LEDGER - HEADER DETAILS
+========================================= */
+
+.ls-banner .pd-head,
+.ls-banner .pd-head * {
+  color: #000000 !important;
+  font-weight: 900 !important;
+}
+
+.ls-banner .pd-doc-meta > div,
+.ls-banner .pd-doc-meta > div:last-child {
+  color: #000000 !important;
+  font-weight: 900 !important;
+}
+
+
+/* =========================================
+   PARTY LEDGER - GRAND TOTAL
+========================================= */
+
+.ls-body .ls-table tfoot,
+.ls-body .ls-table tfoot * {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  font-weight: 900 !important;
+}
+
+
+/* =========================================
+   PARTY LEDGER - ALL SUMMARY DETAILS
+   Opening Due, Total Bill, Total Received
+========================================= */
+
+.ls-body .ls-summary-box > div,
+.ls-body .ls-summary-box > div * {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  font-weight: 900 !important;
+}
+
+
+/* =========================================
+   PARTY LEDGER - CURRENT BALANCE
+========================================= */
+
+.ls-body .ls-summary-box > div:last-child,
+.ls-body .ls-summary-box > div:last-child * {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  font-weight: 900 !important;
+}
+/* =========================================
+   PARTY LEDGER - CURRENT BALANCE TEXT FIX
+========================================= */
+
+.ls-body .ls-summary-box > div:last-child {
+  line-height: 1.6 !important;
+  padding-top: 3px !important;
+  padding-bottom: 3px !important;
+  overflow: visible !important;
+}
+
+.ls-body .ls-summary-box > div:last-child * {
+  line-height: 1.6 !important;
+  overflow: visible !important;
+}
+  /* PRODUCT DETAILS - ONE PRODUCT PER LINE */
+.ls-table .ls-product-cell {
+  white-space: pre-line !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  line-height: 1.4 !important;
+  vertical-align: top !important;
+}
+
+/* PAYMENT METHOD - PREVENT LETTER-BY-LETTER WRAPPING */
+.ls-table .ls-payment-cell {
+  white-space: normal !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  min-width: 18mm !important;
+  vertical-align: top !important;
+  line-height: 1.4 !important;
+}
+
+`}</style>
+
+            <div className="ls-banner font-bold text-black"
+              dangerouslySetInnerHTML={{ __html: buildDocHeaderHtml({ type: "ledger", metaLines: [isCustomer ? "গ্রাহক খতিয়ান ও হালখাতা বিবরণী (CUSTOMER LEDGER STATEMENT)" : isBigChick ? "বড় মুরগি ক্রেতা খতিয়ান (BIG CHICK BUYER STATEMENT)" : "মহাজন খতিয়ান বিবরণী (SUPPLIER STATEMENT)"] }) }}
+            />
+
+            {/* Party Information Banner */}
+            <div className="ls-party grid grid-cols-2 gap-4 bg-gray-50 p-3 rounded border border-gray-300 text-xs font-semibold text-gray-900">
+              <div>
+                <p>
+                  <span className="font-bold text-gray-900">নাম / প্রতিষ্ঠান:</span>{" "}
+                  <strong className="font-semibold text-gray-950 text-sm">{partyName}</strong>
+                </p>
+
+                <p>
+                  <span className="font-bold text-gray-900">পার্টি কোড:</span>{" "}
+                  <strong className="font-semibold text-gray-950 font-mono">{partyCode}</strong>
+                </p>
+
+                <p>
+                  <span className="font-bold text-gray-900">মোবাইল:</span>{" "}
+                  <strong className="font-semibold text-gray-950">{party.mobile || "N/A"}</strong>
+                </p>
               </div>
-              <div className="flex items-center space-x-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white font-bold rounded flex items-center space-x-1.5 shadow-sm"
-                >
-                  <Printer className="w-4 h-4" />
-                  <span>এখনই প্রিন্ট করুন</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsPrintStatementOpen(false)}
-                  className="p-1.5 text-gray-400 hover:text-gray-600 rounded hover:bg-gray-100"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+
+              <div className="text-right">
+                <p>
+                  <span className="font-bold text-gray-900">প্রিন্ট তারিখ:</span>{" "}
+                  <strong className="font-semibold text-gray-950">
+                    {new Date().toLocaleDateString("en-GB")}
+                  </strong>
+                </p>
+
+                <p>
+                  <span className="font-bold text-gray-900">ঠিকানা:</span>{" "}
+                  <strong className="font-semibold text-gray-950">
+                    {party.address || party.city || "N/A"}
+                  </strong>
+                </p>
+
+                <p>
+                  <span className="font-bold text-gray-900">ব্যবসার ধরণ:</span>{" "}
+                  <strong className="font-semibold text-gray-950">
+                    {isBigChick ? "Big Chick Buyer" : party.businessType || "Poultry"}
+                  </strong>
+                </p>
               </div>
             </div>
 
-            {/* Printable Document Body */}
-            <div className="ls-body space-y-4 print:space-y-3">
-              {/* Shared brand header */}
-              <style>{PRINT_DOC_CSS}</style>
-              <div
-                className="ls-banner"
-                dangerouslySetInnerHTML={{ __html: buildDocHeaderHtml({ type: "ledger", metaLines: [isCustomer ? "গ্রাহক খতিয়ান ও হালখাতা বিবরণী (CUSTOMER LEDGER STATEMENT)" : isBigChick ? "বড় মুরগি ক্রেতা খতিয়ান (BIG CHICK BUYER STATEMENT)" : "মহাজন খতিয়ান বিবরণী (SUPPLIER STATEMENT)"] }) }}
-              />
-
-              {/* Party Information Banner */}
-              <div className="ls-party grid grid-cols-2 gap-4 bg-gray-50 p-3 rounded border border-gray-200 text-xs">
-                <div>
-                  <p><span className="text-gray-500">নাম / প্রতিষ্ঠান:</span> <strong className="text-gray-900 text-sm">{partyName}</strong></p>
-                  <p><span className="text-gray-500">পার্টি কোড:</span> <strong className="font-mono">{partyCode}</strong></p>
-                  <p><span className="text-gray-500">মোবাইল:</span> {party.mobile || "N/A"}</p>
-                </div>
-                <div className="text-right">
-                  <p><span className="text-gray-500">প্রিন্ট তারিখ:</span> <strong>{new Date().toLocaleDateString("en-GB")}</strong></p>
-                  <p><span className="text-gray-500">ঠিকানা:</span> {party.address || party.city || "N/A"}</p>
-                  <p><span className="text-gray-500">ব্যবসার ধরণ:</span> {isBigChick ? "Big Chick Buyer" : party.businessType || "Poultry"}</p>
-                </div>
-              </div>
-
-              {/* Statement Table */}
-              <TableScroll><table className="ls-table w-full text-left text-xs border-collapse border border-gray-300">
-                <thead>
-                  <tr className="bg-gray-100 text-gray-800 border-b border-gray-300">
-                    <th className="p-2 border border-gray-300 w-8 text-center">#</th>
-                    <th className="p-2 border border-gray-300">তারিখ</th>
-                    <th className="p-2 border border-gray-300">সময় (BD)</th>
-                    <th className="p-2 border border-gray-300">রেফারেন্স নং</th>
-                    <th className="p-2 border border-gray-300">বিবরণ</th>
-                    <th className="p-2 border border-gray-300">পেমেন্ট মেথড</th>
-                    <th className="p-2 border border-gray-300 text-right">{isCustomer ? "ডেবিট / বিক্রয়" : isBigChick ? "বড় মুরগি / উত্তোলন" : "ক্রয় / প্রাপ্য"}</th>
-                    <th className="p-2 border border-gray-300 text-right">{customerLike ? "ক্রেডিট / জমা" : "পরিশোধ"}</th>
-                    <th className="p-2 border border-gray-300 text-right">বাকি জের (৳)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {/* PRINT / PDF ORDER: ascending (oldest first, opening row on top) - the on-screen table
+            {/* Statement Table */}
+            <TableScroll><table className="ls-table w-full text-left text-xs border-collapse border border-gray-300">
+              <thead>
+                <tr className="bg-gray-100 text-gray-800 border-b border-gray-300">
+                  <th className="p-2 border border-gray-300 w-8 text-center">#</th>
+                  <th className="p-2 border border-gray-300">তারিখ & সময় (BD)</th>
+                  <th className="p-2 border border-gray-300">রেফারেন্স নং</th>
+                  <th className="p-2 border border-gray-300">মেমোর বিবরণ</th>
+                  <th className="p-2 border border-gray-300 text-center">পণ্যের বিবরণ</th>
+                  <th className="p-2 border border-gray-300">পেমেন্ট মেথড</th>
+                  <th className="p-2 border border-gray-300 text-right">{isCustomer ? "ডেবিট / বিক্রয়" : isBigChick ? "বড় মুরগি / উত্তোলন" : "ক্রয় / প্রাপ্য"}</th>
+                  <th className="p-2 border border-gray-300 text-right">{customerLike ? "ক্রেডিট / জমা" : "পরিশোধ"}</th>
+                  <th className="p-2 border border-gray-300 text-right">বাকি জের (৳)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {/* PRINT / PDF ORDER: ascending (oldest first, opening row on top) - the on-screen table
                       above stays descending (newest first). */}
-                  {ledgerEntries.map((row, i) => {
-                    const de = row.isDayEnd
-                      ? formatContactBalance(Math.max(0, Number(row.dayClosingBalance) || 0), Math.max(0, -(Number(row.dayClosingBalance) || 0)), true)
-                      : null;
-                    return (
+                {ledgerEntries.map((row, i) => {
+                  const de = row.isDayEnd
+                    ? formatContactBalance(Math.max(0, Number(row.dayClosingBalance) || 0), Math.max(0, -(Number(row.dayClosingBalance) || 0)), true)
+                    : null;
+                  return (
                     <React.Fragment key={i}>
-                    <tr className="border-b border-gray-200">
-                      <td className="p-1.5 border border-gray-300 text-center">{row.serial ?? i + 1}</td>
-                      <td className="p-1.5 border border-gray-300 whitespace-nowrap">{fmtDate(row.date)}</td>
-                      <td className="p-1.5 border border-gray-300 whitespace-nowrap font-mono">{fmtTime(row.date)}</td>
-                      <td className="p-1.5 border border-gray-300 font-mono font-semibold">{row.code || "-"}</td>
-                      <td className="p-1.5 border border-gray-300">
-                        {row.description}
-                        {row.bigChick && (
-                          <div style={{ fontSize: "0.92em", color: "#78350f" }}>
-                            কাস্টমার: {row.bigChick.customerName || "-"} · বিক্রয়: {fmtDate(row.bigChick.sellDate)} · {row.bigChick.pieces} পিস · {row.bigChick.weightKg} কেজি · {row.bigChick.description || "-"} · ৳{Number(row.bigChick.rate).toLocaleString()} · মেমো {row.bigChick.memoCode} ({fmtDate(row.bigChick.memoDate)})
+                      <tr className="border-b border-gray-200">
+                        <td className="p-1.5 border border-gray-300 text-center font-bold">{row.serial ?? i + 1}</td>
+                        <td className="p-1.5 border border-gray-300 whitespace-nowrap font-bold">
+                          <div className="text-black font-bold">{fmtDate(row.date)}</div>
+                          <div className="text-black font-bold text-[11px] mt-0.5">
+                            {fmtTime(row.date)}
                           </div>
-                        )}
-                      </td>
-                      <td className="p-1.5 border border-gray-300 whitespace-nowrap">{row.method && row.method !== "-" ? row.method : "—"}</td>
-                      <td className="p-1.5 border border-gray-300 text-right font-semibold">
-                        {dueAmt(row) > 0 ? dueAmt(row).toLocaleString() : "-"}
-                      </td>
-                      <td className="p-1.5 border border-gray-300 text-right font-semibold">
-                        {paidAmt(row) > 0 ? paidAmt(row).toLocaleString() : "-"}
-                      </td>
-                      <td className="p-1.5 border border-gray-300 text-right font-bold">
-                        {Number(row.runningBalance) < 0
-                          ? `৳ ${Math.abs(row.runningBalance).toLocaleString(undefined, { minimumFractionDigits: 2 })} (অগ্রিম জমা)`
-                          : Number(row.runningBalance) > 0
-                          ? `৳ ${Number(row.runningBalance).toLocaleString(undefined, { minimumFractionDigits: 2 })} (বাকি)`
-                          : "৳ 0.00 (পরিশোধিত)"}
-                      </td>
-                    </tr>
-                    {/* Oldest-first (print / PDF): a day's closing balance sits BELOW that day's rows */}
-                    {de && (
-                      <tr className="bg-gray-100">
-                        <td colSpan={6} className="p-1 border border-gray-300 text-right font-bold">দিনের শেষ ব্যালেন্স — {fmtDate(row.date)}</td>
-                        <td colSpan={3} className="p-1 border border-gray-300 text-right font-black">{de.dueText} ({de.label})</td>
+                        </td>
+                        <td className="p-1.5 border border-gray-300 text-black font-bold">{row.code || "-"}</td>
+                        <td className="p-1.5 border text-black font-bold border-gray-300">
+                          {row.description}
+                          {row.bigChick && (
+                            <div style={{ fontSize: "0.92em", color: "#78350f", fontWeight: "bold" }}>
+                              কাস্টমার: {row.bigChick.customerName || "-"} · বিক্রয়: {fmtDate(row.bigChick.sellDate)} · {row.bigChick.pieces} পিস · {row.bigChick.weightKg} কেজি · {row.bigChick.description || "-"} · ৳{Number(row.bigChick.rate).toLocaleString()} · মেমো {row.bigChick.memoCode} ({fmtDate(row.bigChick.memoDate)})
+                            </div>
+                          )}
+                        </td>
+                        <td className="p-1.5 border border-gray-300 font-bold text-gray-900 ls-product-cell">
+                          {row.productDetails || "—"}
+                        </td>
+                        <td className="p-1.5 border border-gray-300 font-bold ls-payment-cell">
+                          {row.method && row.method !== "-" ? row.method : "—"}
+                        </td>
+                        <td className="p-1.5 border border-gray-300 text-right font-bold">
+                          {dueAmt(row) > 0 ? dueAmt(row).toLocaleString() : "-"}
+                        </td>
+                        <td className="p-1.5 border border-gray-300 text-right font-bold">
+                          {paidAmt(row) > 0 ? paidAmt(row).toLocaleString() : "-"}
+                        </td>
+                        <td className="p-1.5 border border-gray-300 text-right font-bold">
+                          {Number(row.runningBalance) < 0
+                            ? `৳ ${Math.abs(row.runningBalance).toLocaleString(undefined, { minimumFractionDigits: 2 })} (অগ্রিম জমা)`
+                            : Number(row.runningBalance) > 0
+                              ? `৳ ${Number(row.runningBalance).toLocaleString(undefined, { minimumFractionDigits: 2 })} (বাকি)`
+                              : "৳ 0.00 (পরিশোধিত)"}
+                        </td>
                       </tr>
-                    )}
+                      {/* Oldest-first (print / PDF): a day's closing balance sits BELOW that day's rows */}
+                      {de && (
+                        <tr className="bg-gray-100">
+                          <td colSpan={8} className="p-1 border border-gray-300 text-right font-bold">
+                            দিনের শেষ ব্যালেন্স — {fmtDate(row.date)}
+                          </td>
+                          <td className="p-1 border border-gray-300 text-right font-black">
+                            {de.dueText} ({de.label})
+                          </td>
+                        </tr>
+                      )}
                     </React.Fragment>
-                    );
-                  })}
-                </tbody>
-                <tfoot>
-                  <tr className="bg-gray-100 font-bold border-t-2 border-gray-400">
-                    <td colSpan={6} className="p-2 text-right">সর্বমোট:</td>
-                    <td className="p-2 border border-gray-300 text-right font-bold">৳ {totalDebit.toLocaleString()}</td>
-                    <td className="p-2 border border-gray-300 text-right font-bold">৳ {totalCredit.toLocaleString()}</td>
-                    <td className={`p-2 border border-gray-300 text-right font-black ${closingBalFormatted.badgeClass}`}>
-                      {closingBalFormatted.dueText} ({closingBalFormatted.label})
-                    </td>
-                  </tr>
-                </tfoot>
-              </table></TableScroll>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr className="bg-gray-100 font-bold border-t-2 border-gray-400">
+                  <td colSpan={6} className="p-2 text-right font-bold">সর্বমোট:</td>
+                  <td className="p-2 border border-gray-300 text-right font-bold">৳ {totalDebit.toLocaleString()}</td>
+                  <td className="p-2 border border-gray-300 text-right font-bold">৳ {totalCredit.toLocaleString()}</td>
+                  <td className={`p-2 border border-gray-300 text-right font-black ${closingBalFormatted.badgeClass}`}>
+                    {closingBalFormatted.dueText} ({closingBalFormatted.label})
+                  </td>
+                </tr>
+              </tfoot>
+            </table></TableScroll>
 
-              {/* Summary + signatures stay together (never split / orphaned onto their own page) */}
-              <div className="ls-footer-block">
+            {/* Summary + signatures stay together (never split / orphaned onto their own page) */}
+            <div className="ls-footer-block">
               {/* Summary Statement Box */}
               <div className="ls-summary flex justify-end pt-2">
                 <div className="ls-summary-box w-72 border border-gray-300 p-2.5 rounded bg-gray-50 space-y-1.5 text-xs">
-                  <div className="flex justify-between">
+                  <div className="flex justify-between font-bold">
                     <span>প্রারম্ভিক বকেয়া (Opening Due):</span>
                     <span className="font-semibold">৳ {openingShown.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between font-bold">
                     <span>মোট বিল / চালানের পরিমাণ:</span>
                     <span className="font-semibold">৳ {totalDebit.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between font-bold">
                     <span>মোট জমা / রিসিভ:</span>
                     <span className="font-semibold text-emerald-700">৳ {totalCredit.toLocaleString()}</span>
                   </div>
-                  <div className={`flex justify-between border-t border-gray-300 pt-1.5 font-black text-sm ${closingBalFormatted.badgeClass}`}>
-                    <span>{closingBalFormatted.isSurplus ? "বর্তমান অগ্রিম জমা জের:" : "বর্তমান বকেয়া জের:"}</span>
+                  <div className={`flex justify-between border-t border-gray-300 pt-1.5 font-black text-sm  ${closingBalFormatted.badgeClass}`}>
+                    <span>{closingBalFormatted.isSurplus ? "বর্তমান অগ্রিম জমা:" : "বর্তমান বকেয়া জের:"}</span>
                     <span>{closingBalFormatted.dueText} ({closingBalFormatted.label})</span>
                   </div>
                 </div>
               </div>
-
-              <div
-                className="ls-sign"
-                dangerouslySetInnerHTML={{ __html: buildDocFooterHtml({ type: "ledger", signatures: ["গ্রাহক / মহাজন স্বাক্ষর", "কর্তৃপক্ষের স্বাক্ষর"] }) }}
-              />
-              </div>
             </div>
           </div>
+        </div>
         </div>
       )}
 
@@ -1144,10 +1307,6 @@ export default function PartyLedgerModal({
                   <span className="text-emerald-700">৳ {selectedReceipt.amount?.toLocaleString()}</span>
                 </div>
               </div>
-
-              <div
-                dangerouslySetInnerHTML={{ __html: buildDocFooterHtml({ type: "payments", code: selectedReceipt.paymentCode, signatures: ["গ্রহীতা / প্রদানকারী", "অনুমোদিত স্বাক্ষর"] }) }}
-              />
             </div>
           </div>
         </div>

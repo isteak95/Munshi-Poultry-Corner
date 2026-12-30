@@ -51,11 +51,11 @@ const BD_GATEWAY_PRESETS = {
   },
   AlphaSMS: {
     name: "Alpha Net SMS",
-    url: "https://api.smsnet24.com/v1/sms/send",
+    url: "https://api.sms.net.bd/sendsms",
     method: "POST",
-    mobileParam: "recipient",
-    messageParam: "message",
-    note: "আলফা নেট ও এসএমএসনেট২৪ গেটওয়ে।",
+    mobileParam: "to",
+    messageParam: "msg",
+    note: "Alpha Net / SMS.NET.BD Gateway.",
   },
   Custom: {
     name: "Custom HTTP API",
@@ -99,8 +99,8 @@ export default function SmsApiConfigPage() {
       setProvider(smsConfig.activeProvider || "BulkSMSBD");
       setApiUrl(
         smsConfig.apiUrl ||
-          smsConfig.httpGateway?.url ||
-          "https://api.bulksmsbd.net/smsapi"
+        smsConfig.httpGateway?.url ||
+        "https://api.bulksmsbd.net/smsapi"
       );
       setApiKey(smsConfig.apiKey || "");
       setSenderId(smsConfig.senderId || "");
@@ -138,7 +138,12 @@ export default function SmsApiConfigPage() {
               BD_GATEWAY_PRESETS[provider]?.mobileParam || "number",
             messageParam:
               BD_GATEWAY_PRESETS[provider]?.messageParam || "message",
-            customParams: `api_key=${apiKey.trim()}&senderid=${senderId.trim()}`,
+            customParams:
+              provider === "AlphaSMS"
+                ? (senderId.trim()
+                  ? `sender_id=${encodeURIComponent(senderId.trim())}`
+                  : "")
+                : `api_key=${apiKey.trim()}&senderid=${senderId.trim()}`,
           },
         })
       ).unwrap();
@@ -234,11 +239,10 @@ export default function SmsApiConfigPage() {
                       key={key}
                       type="button"
                       onClick={() => handleProviderPresetChange(key)}
-                      className={`p-2 rounded text-left border transition text-xs ${
-                        isSelected
-                          ? "border-[#00a2d3] bg-cyan-50/50 text-[#007b99] font-bold shadow-xs"
-                          : "border-gray-200 hover:border-gray-300 text-gray-700 bg-white"
-                      }`}
+                      className={`p-2 rounded text-left border transition text-xs ${isSelected
+                        ? "border-[#00a2d3] bg-cyan-50/50 text-[#007b99] font-bold shadow-xs"
+                        : "border-gray-200 hover:border-gray-300 text-gray-700 bg-white"
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <span>{BD_GATEWAY_PRESETS[key].name}</span>

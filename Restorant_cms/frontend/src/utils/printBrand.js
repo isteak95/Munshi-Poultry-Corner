@@ -169,21 +169,45 @@ export const PRINT_DOC_CSS = `
 .pd-sheet.pd-print-root .pd-head.has-logo { grid-template-columns: calc(25mm * var(--pd-hk)) 1fr calc(25mm * var(--pd-hk)); }
 .pd-sheet.pd-print-root .pd-logo-box { width: calc(25mm * var(--pd-hk)); height: calc(25mm * var(--pd-hk)); box-shadow: none; }
 @media print {
-  .pd-head.has-logo { grid-template-columns: calc(25mm * var(--pd-hk)) 1fr calc(25mm * var(--pd-hk)); }
-  .pd-logo-box { width: calc(25mm * var(--pd-hk)); height: calc(25mm * var(--pd-hk)); box-shadow: none; }
+  .pd-sheet.pd-black-print .pd-doc-pill {
+    color: #ffffff !important;
+  }
+
+  .pd-sheet.pd-black-print table thead th {
+    color: #ffffff !important;
+  }
+
+  .pd-head.has-logo {
+    grid-template-columns: calc(25mm * var(--pd-hk)) 1fr calc(25mm * var(--pd-hk));
+  }
+
+  .pd-logo-box {
+    width: calc(25mm * var(--pd-hk));
+    height: calc(25mm * var(--pd-hk));
+    box-shadow: none;
+  }
 }
 @media screen and (max-width: 640px) {
   .pd-sheet:not(.pd-print-root) .pd-head.has-logo { grid-template-columns: 56px 1fr 56px; column-gap: 6px; }
   .pd-sheet:not(.pd-print-root) .pd-logo-box { width: 56px; height: 56px; border-radius: 10px; }
 }
 .pd-brand-bn { font-size: max(11px, calc(32px * var(--pd-hk))); font-weight: 700; color: #0f172a; line-height: 1.2; }
-.pd-brand-en { font-size: max(11px, calc(17px * var(--pd-hk))); font-weight: 700; color: #334155; letter-spacing: .5px; margin-top: 1px; }
-
+.pd-brand-en {
+  font-family: Arial, sans-serif !important;
+  font-size: max(11px, calc(17px * var(--pd-hk)));
+  font-weight: 700 !important;
+  color: #000000 !important;
+  opacity: 1 !important;
+  letter-spacing: 0;
+  margin-top: 1px;
+  -webkit-font-smoothing: antialiased;
+}
 .pd-brand-line {
   font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif;
   font-size: max(13px, calc(16px * var(--pd-hk)));
-  font-weight: 700;
-  color: #1e293b;
+  font-weight: 700 !important;
+  color: #000000 !important;
+  opacity: 1 !important;
   line-height: 1.6;
   margin-top: 4px;
   letter-spacing: 0;
@@ -191,8 +215,9 @@ export const PRINT_DOC_CSS = `
 
 .pd-brand-line.strong {
   font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif;
-  font-weight: 700;
-  color: #0f172a;
+  font-weight: 700 !important;
+  color: #000000 !important;
+  opacity: 1 !important;
 }
 
 .pd-doc-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
@@ -225,8 +250,40 @@ export const PRINT_DOC_CSS = `
 .pd-amount-label { font-size: var(--pd-fs); font-weight: 600; }
 .pd-detail { width: 100%; border-collapse: collapse; font-size: var(--pd-fs); }
 .pd-detail td { padding: 5px 8px; vertical-align: top; }
-.pd-detail td.pd-dl { font-weight: 600; white-space: nowrap; width: 38%; }
-.pd-detail td.pd-dv { font-weight: 600; }
+.pd-detail td.pd-dl {
+  font-weight: 700 !important;
+  color: #000000 !important;
+  opacity: 1 !important;
+  white-space: nowrap;
+  width: 38%;
+}.pd-detail td.pd-dv { font-weight: 600; }
+/* Customer Payment Receipt - Full Black */
+.pd-sheet .pd-doc-pill,
+.pd-sheet .pd-doc-meta,
+.pd-sheet .pd-doc-meta .code,
+.pd-sheet .pd-amount,
+.pd-sheet .pd-amount-label,
+.pd-sheet .pd-grand,
+.pd-sheet .pd-grand-val {
+  color: #000000 !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
+  border-color: #000000 !important;
+}
+
+/* Full black borders */
+.pd-sheet .pd-head,
+.pd-sheet .pd-strip,
+.pd-sheet .pd-detail,
+.pd-sheet .pd-detail td,
+.pd-sheet .pd-items,
+.pd-sheet .pd-items th,
+.pd-sheet .pd-items td {
+  border-color: #000000 !important;
+}
+  .pd-sheet .pd-doc-pill {
+  color: #ffffff !important;
+}
 
 /* -- Footer -- */
 .pd-foot { margin-top: auto; padding-top: 10px; break-inside: avoid; page-break-inside: avoid; }
@@ -268,10 +325,39 @@ export const PRINT_DOC_CSS = `
 .pd-sheet.pd-print-root .print\\:hidden { display: none !important; }
 .pd-sheet.pd-standalone { width: 210mm; padding: 10mm 12mm; }
 @media print {
-  .pd-sheet { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .pd-sheet table { width: 100% !important; max-width: 100% !important; table-layout: auto; }
-  .pd-sheet td, .pd-sheet th { overflow-wrap: break-word; }
-  .pd-sheet tr { break-inside: avoid; }
+  .pd-sheet {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+.pd-sheet.pd-black-print,
+.pd-sheet.pd-black-print * {
+  color: #000000 !important;
+  font-weight: 700 !important;
+}
+
+  .pd-sheet table {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: auto;
+  }
+
+  .pd-sheet td,
+  .pd-sheet th {
+    overflow-wrap: break-word;
+  }
+
+  .pd-sheet tr {
+    break-inside: avoid;
+  }
+}
+  .pd-footer {
+  width: 100%;
+  text-align: center !important;
+  display: block;
+  box-sizing: border-box;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
 }
 `;
 
@@ -383,8 +469,13 @@ export function buildDocFooterHtml({ type = "deposit", code = "", signatures, cr
     <div class="pd-sigs ${sigs.length === 2 ? "two" : ""}">
       ${sigs.map((s) => `<div><div class="pd-sig-line">${escapeHtmlStr(s)}</div></div>`).join("")}
     </div>
-    <div class="font-neco text-3xl text-black text-center">Thank you for your business${isBn ? `<span class="font-neco text-3xl text-black text-center">ধন্যবাদ, আবার আসবেন</span>` : ""}</div>
-    <div class="pd-strip">
+<div style="width: 100%; display: block; text-align: center !important; margin: 8px 0; position: relative; left: 0;">
+  <span class="font-neco" style="display: block; width: 100%; text-align: center !important; font-size: 15px; font-weight: 700; color: #000;">
+    Thank you for your business
+  </span>
+  ${isBn ? `<span style="display: block; width: 100%; text-align: center !important; font-size: 13px; font-weight: 700; color: #000;">ধন্যবাদ আবার আসবেন</span>` : ""}
+</div>
+   <div class="pd-strip">
       <span>${escapeHtmlStr(PRINT_BRAND.system)} • ${escapeHtmlStr(t.en)}${code ? ` • ${escapeHtmlStr(code)}` : ""}</span>
       <span>${isBn ? "প্রিন্ট (BD):" : "Printed (BD):"} ${escapeHtmlStr(bdNowStamp())}</span>
     </div>

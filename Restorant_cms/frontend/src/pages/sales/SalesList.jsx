@@ -18,7 +18,7 @@ import DatePresetSelect from "../../components/common/DatePresetSelect.jsx";
 import useWarehouseScope from "../../hooks/useWarehouseScope.js";
 import useDebouncedValue from "../../hooks/useDebouncedValue.js";
 import Swal from "sweetalert2";
-import { printCleanTable } from "../../utils/exportUtils.js";
+import { printSalesMemoReport } from "../../utils/exportUtils.js";
 import api from "../../services/api.js";
 import { bdDateLabel, bdTime, bdDateTime } from "../../utils/bdTime.js";
 import { memoShopName } from "../../utils/printBrand.js";
@@ -512,7 +512,7 @@ export default function SalesList() {
     const dueLabels = { overdue: "Overdue", today: "Due Today", upcoming: "Upcoming" };
     const shopName = memoShopName();
 
-    printCleanTable({
+    printSalesMemoReport({
       title: "Sales Memo Report",
       subtitle: `${rows.length} memo(s)`,
       businessName: shopName,
@@ -719,7 +719,7 @@ export default function SalesList() {
 
             {/* From Date */}
             <div className="w-36">
-              <label className="block text-sm font-semibold text-slate-700 mb-1">
+              <label className="block text-sm font-semibold text-black mb-1">
                 From Date
               </label>
               <DateFilterInput
@@ -851,28 +851,24 @@ export default function SalesList() {
 
       {/* ERP Data Table matching sales-4.png */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto w-full min-h-[300px]">
+        <div className="overflow-x-auto w-full min-h-75">
           <TableScroll><table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-[#337ab7] text-white">
-                <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[110px]">Sales Date</th>
-                <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[110px]">Sales Code</th>
-                <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[140px]">Category</th>
-                <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[180px] sm:min-w-[220px]">Customer Name</th>
-                <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[200px]">
-                  Product
-                </th>
-                <th className="py-2.5 px-4 font-semibold text-right whitespace-nowrap min-w-[90px]">Quantity</th>
-                <th className="py-2.5 px-4 font-semibold text-right whitespace-nowrap min-w-[110px]">Total (৳)</th>
-                <th className="py-2.5 px-4 font-semibold text-right whitespace-nowrap min-w-[110px]">Paid Payment (৳)</th>
-                <th className="py-2.5 px-4 font-semibold text-right whitespace-nowrap min-w-[110px]">
-                  Due Amount (৳)
-                </th>
-                <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[150px]">Payment Type</th>
-                <th className="py-2.5 px-4 font-semibold text-center whitespace-nowrap min-w-[110px]">Payment Status</th>
-                <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[110px]">Created by</th>
-                <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-[90px]">Created at</th>
-                <th className="py-2.5 px-4 font-semibold text-center whitespace-nowrap min-w-[100px] w-28 action-column print:hidden" data-action-col="true">Action</th>
+                <th className="py-2.5 px-2 font-semibold whitespace-nowrap min-w-27.5">Sales Date</th>
+                <th className="py-2.5 px-2 font-semibold whitespace-nowrap min-w-27.5">Sales Code</th>
+                <th className="py-2.5 px-2 font-semibold whitespace-nowrap min-w-30">Category</th>
+                <th className="py-2 px-1 font-semibold whitespace-nowrap min-w-25 w-30"> Customer Name</th>
+                <th className="py-2.5 px-2 font-semibold text-center whitespace-nowrap min-w-30">Product</th>
+                <th className="py-2.5 px-2 font-semibold text-right whitespace-nowrap min-w-22.5">Quantity</th>
+                <th className="py-2.5 px-2 font-semibold text-right whitespace-nowrap min-w-27.5">Total (৳)</th>
+                <th className="py-2.5 px-2 font-semibold text-right whitespace-nowrap min-w-27.5">Paid Payment (৳)</th>
+                <th className="py-2.5 px-2 font-semibold text-right whitespace-nowrap min-w-27.5"> Due Amount (৳) </th>
+                <th className="py-2.5 px-4 font-semibold text-center whitespace-nowrap min-w-37.5">Payment Type</th>
+                <th className="py-2.5 px-4 font-semibold text-center whitespace-nowrap min-w-27.5">Payment Status</th>
+                <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-27.5">Created by</th>
+                <th className="py-2.5 px-4 font-semibold whitespace-nowrap min-w-22.5">Created at</th>
+                <th className="py-2.5 px-4 font-semibold text-center whitespace-nowrap min-w-25 w-28 action-column print:hidden" data-action-col="true">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -900,14 +896,14 @@ export default function SalesList() {
                   return (
                     <tr key={row._id} className="hover:bg-[#f9fafc] transition-colors border-b border-[#f4f4f4]">
                       {/* Date with Bangladesh time underneath */}
-                      <td className="py-3 px-4 text-slate-700 whitespace-nowrap text-sm min-w-[110px]">
+                      <td className="py-3 px-4 text-slate-700 whitespace-nowrap text-sm min-w-27.5">
                         <div>{row.salesDate ? bdDateLabel(row.salesDate) : "-"}</div>
                         {row.salesDate && (
                           <div className="text-xs text-slate-500 tabular-nums">{bdTime(row.salesDate)}</div>
                         )}
                       </td>
 
-                      <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap text-sm min-w-[110px]">
+                      <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap text-sm min-w-27.5">
                         <div>{row.salesCode}</div>
                         {row.hasReturn && (
                           <span className="inline-block px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded text-xs font-semibold mt-0.5 whitespace-nowrap">
@@ -917,7 +913,7 @@ export default function SalesList() {
                       </td>
 
                       {/* Item categories of the memo (Feed, Medicine, ...) */}
-                      <td className="py-3 px-4 min-w-[140px]">
+                      <td className="py-3 px-4 min-w-35">
                         <div className="flex flex-wrap gap-1.5 items-center">
                           {rowCategories.map((cat) => (
                             <span
@@ -941,7 +937,7 @@ export default function SalesList() {
                         </div>
                       </td>
 
-                      <td className="py-3 px-4 min-w-[180px] sm:min-w-[220px]">
+                      <td className="py-2 px-2 min-w-32.5 w-37.5">
                         <div className="font-semibold text-slate-800 text-sm whitespace-nowrap">
                           {row.customerName || row.customerId?.name || "Walk-in customer"}
                         </div>
@@ -959,63 +955,62 @@ export default function SalesList() {
 
 
                       {/* Products Sold with Individual Quantity */}
-                      <td className="py-3 px-4 min-w-[220px] text-slate-700">
-                        <div
-                          className="flex flex-col gap-1.5"
-                          style={{ fontFamily: '"Noto Sans Bengali", sans-serif' }}
-                        >
-                          {(row.items || []).map((item, index) => {
-                            const productName =
-                              item.productName ||
-                              item.productId?.nameBangla ||
-                              item.product?.nameBangla ||
-                              item.productId?.name ||
-                              item.product?.name ||
-                              item.nameBangla ||
-                              item.name ||
-                              item.itemName ||
-                              item.description ||
-                              "নাম পাওয়া যায়নি";
+                      <td className="py-2 px-2 min-w-45 text-slate-700">                        <div
+                        className="flex flex-col gap-1.5"
+                        style={{ fontFamily: '"Noto Sans Bengali", sans-serif' }}
+                      >
+                        {(row.items || []).map((item, index) => {
+                          const productName =
+                            item.productName ||
+                            item.productId?.nameBangla ||
+                            item.product?.nameBangla ||
+                            item.productId?.name ||
+                            item.product?.name ||
+                            item.nameBangla ||
+                            item.name ||
+                            item.itemName ||
+                            item.description ||
+                            "নাম পাওয়া যায়নি";
 
-                            const productQty = Number(item.quantity ?? item.qty ?? 0);
+                          const productQty = Number(item.quantity ?? item.qty ?? 0);
 
-                            return (
-                              <div
-                                key={item._id || item.productId?._id || index}
-                                className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-cyan-400 border border-blue-200"
-                              >
-                                <span className="text-xs font-medium text-black-800 break-words">
-                                  {productName}
-                                </span>
+                          return (
+                            <div
+                              key={item._id || item.productId?._id || index}
+                              className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-cyan-400 border border-blue-200"
+                            >
+                              <span className="text-xs font-medium text-black-800 wrap-break-word">
+                                {productName}
+                              </span>
 
-                                <span className="shrink-0 px-2 py-0.5 rounded bg-white border border-blue-200 text-blue-700 font-bold text-xs tabular-nums">
-                                  {fmtQty(productQty)}
-                                </span>
-                              </div>
-                            );
-                          })}
+                              <span className="shrink-0 px-2 py-0.5 rounded bg-white border border-blue-200 text-blue-700 font-bold text-xs tabular-nums">
+                                {fmtQty(productQty)}
+                              </span>
+                            </div>
+                          );
+                        })}
 
-                          {(!row.items || row.items.length === 0) && (
-                            <span className="text-slate-400">-</span>
-                          )}
-                        </div>
+                        {(!row.items || row.items.length === 0) && (
+                          <span className="text-slate-400">-</span>
+                        )}
+                      </div>
                       </td>
 
 
 
-                      <td className="py-3 px-4 text-right font-semibold text-slate-800 whitespace-nowrap tabular-nums text-sm min-w-[90px]">
+                      <td className="py-3 px-4 text-right font-semibold text-slate-800 whitespace-nowrap tabular-nums text-sm min-w-22.5">
                         {fmtQty(saleQuantity(row))}
                       </td>
 
-                      <td className="py-3 px-4 text-right font-semibold text-slate-900 whitespace-nowrap tabular-nums text-sm min-w-[110px]">
+                      <td className="py-3 px-4 text-right font-semibold text-slate-900 whitespace-nowrap tabular-nums text-sm min-w-27.5">
                         ৳{row.grandTotal?.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </td>
 
-                      <td className="py-3 px-4 text-right font-semibold text-[#00a65a] whitespace-nowrap tabular-nums text-sm min-w-[110px]">
+                      <td className="py-3 px-4 text-right font-semibold text-[#00a65a] whitespace-nowrap tabular-nums text-sm min-w-27.5">
                         ৳{row.paidAmount?.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </td>
                       {/* Due Amount */}
-                      <td className="py-3 px-4 text-right font-semibold text-rose-600 whitespace-nowrap tabular-nums text-sm min-w-[110px]">
+                      <td className="py-3 px-4 text-right font-semibold text-rose-600 whitespace-nowrap tabular-nums text-sm min-w-27.5">
                         ৳{saleDue(row).toLocaleString(undefined, {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2,
@@ -1023,7 +1018,7 @@ export default function SalesList() {
                       </td>
 
                       {/* Payment Type: "From Balance" or "<Method> / From Balance" */}
-                      <td className="py-3 px-4 whitespace-nowrap text-sm min-w-[150px]">
+                      <td className="py-3 px-4 whitespace-nowrap text-center text-sm min-w-37.5">
                         {(() => {
                           const pt = salePaymentType(row);
                           const instant = pt.includes(" / ");
@@ -1040,7 +1035,7 @@ export default function SalesList() {
                         })()}
                       </td>
 
-                      <td className="py-3 px-4 text-center min-w-[110px]">
+                      <td className="py-3 px-4 text-center min-w-27.5">
                         <span
                           className={`px-2.5 py-0.5 rounded text-xs font-semibold whitespace-nowrap ${saleStatusLabel(row) === ADJUSTED_BY_RETURN
                             ? "bg-sky-50 text-sky-700 border border-sky-300"
@@ -1056,10 +1051,10 @@ export default function SalesList() {
                       </td>
 
 
-                      <td className="py-3 px-4 text-slate-600 whitespace-nowrap text-sm min-w-[110px]">
+                      <td className="py-3 px-4 text-slate-600 whitespace-nowrap text-sm min-w-27.5">
                         <CreatedByCell row={row} />
                       </td>
-                      <td className="py-3 px-4 text-slate-600 whitespace-nowrap text-sm min-w-[110px]"><CreatedAtCell value={row.createdAt} /></td>
+                      <td className="py-3 px-4 text-slate-600 whitespace-nowrap text-sm min-w-27.5"><CreatedAtCell value={row.createdAt} /></td>
 
                       {/* Action Dropdown matching sales-4.png */}
                       <td className="py-3 px-4 text-center action-column print:hidden" data-action-col="true">

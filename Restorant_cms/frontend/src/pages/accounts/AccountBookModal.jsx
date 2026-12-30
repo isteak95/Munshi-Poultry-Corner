@@ -300,7 +300,7 @@ export default function AccountBookModal({ account, isOpen, onClose }) {
             </div>
           ) : (
             <div className="border border-[#d2d6de] rounded overflow-x-auto">
-              <TableScroll><table className="w-full text-xs sm:text-sm text-left min-w-[1100px]">
+              <TableScroll><table className="w-full text-xs sm:text-sm text-left min-w-275">
                 <thead className="bg-[#f4f6f9] text-slate-700 font-semibold border-b border-[#d2d6de]">
                   <tr>
                     <th className="py-2.5 px-3">Date</th>

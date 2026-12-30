@@ -13,6 +13,7 @@ import {
 } from "../../store/slices/salesSlice.js";
 import { fetchWarehouses, fetchCategories, fetchTaxes, fetchPaymentTypes } from "../../store/slices/catalogSlice.js";
 import { fetchCustomers } from "../../store/slices/partySlice.js";
+import { sendSmsMessage } from "../../store/slices/settingsSlice.js";
 import { compareByExpiry, stockBatches, daysToExpiry } from "../../utils/expiry.js";
 import { fetchItems } from "../../store/slices/inventorySlice.js";
 import { fetchAccounts } from "../../store/slices/accountSlice.js";
@@ -138,7 +139,7 @@ export default function SalesForm() {
   const [referenceNo, setReferenceNo] = useState("");
   const [selectedItems, setSelectedItems] = useState([]);
 
-  // Quick Section 1: Baby Chicken (১ দিনের বাচ্চা)
+  // Quick Section 1: Baby Chick (১ দিনের বাচ্চা)
   const [showBabyChickSection, setShowBabyChickSection] = useState(false);
   const [babyChickType, setBabyChickType] = useState("১ দিনের সোনালী বাচ্চা");
   const [babyChickCustom, setBabyChickCustom] = useState(""); // optional free-text breed (overrides the list)
@@ -632,7 +633,7 @@ export default function SalesForm() {
     return list;
   }, [items, clickerCategory, clickerSearch]);
 
-  // Quick Add Baby Chicken
+  // Quick Add Baby Chick
   const handleAddBabyChickenQuick = () => {
     const pieces = Number(babyChickPieces) || 0;
     const rate = Number(babyChickRate) || 0;
@@ -661,7 +662,7 @@ export default function SalesForm() {
       discount: 0,
       discountPerQty: 0,
       isBabyChick: true,
-      categoryName: "Baby Chicken (বাচ্চা)",
+      categoryName: "Baby Chick (বাচ্চা)",
       taxId: null,
       taxPercentage: 0,
       taxName: "",
@@ -900,7 +901,13 @@ export default function SalesForm() {
         navigate(`/sales/view/${id}`);
       } else {
         const newSale = await dispatch(createSale(payload)).unwrap();
+
         toast.success("Sales invoice created successfully!");
+
+        if (sendSms) {
+          toast.success("Customer SMS notification processed.");
+        }
+
         navigate(`/sales/view/${newSale._id}`);
       }
     } catch (err) {
@@ -952,7 +959,7 @@ export default function SalesForm() {
                   Customer Name (গ্রাহক) <span className="text-rose-500">*</span>
                 </label>
               </div>
-              <div className="flex space-x-1.5">
+              <div className="flex space-x-0.5">
                 <select
                   value={customerId}
                   onChange={(e) => setCustomerId(e.target.value)}
@@ -1175,7 +1182,7 @@ export default function SalesForm() {
           {/* Requirement 2.3: Quick Sections directly below Search Bar */}
           <div className="mt-4 pt-3 border-t border-gray-200 space-y-3">
             <div className="flex flex-wrap items-center gap-6">
-              {/* Checkbox 1: Baby Chicken (১ দিনের বাচ্চা) */}
+              {/* Checkbox 1: Baby Chick (১ দিনের বাচ্চা) */}
               <label className="inline-flex items-center space-x-2 cursor-pointer bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200 hover:bg-amber-100 transition">
                 <input
                   type="checkbox"
@@ -1184,7 +1191,7 @@ export default function SalesForm() {
                   className="rounded text-amber-600 focus:ring-amber-500 w-4 h-4"
                 />
                 <span className="text-xs font-bold text-amber-900">
-                  🐥 Baby Chicken (১ দিনের বাচ্চা কুইক এন্ট্রি)
+                  🐥 Baby Chick (১ দিনের বাচ্চা কুইক এন্ট্রি)
                 </span>
               </label>
             </div>
@@ -1221,7 +1228,7 @@ export default function SalesForm() {
                     value={babyChickCustom}
                     onChange={(e) => setBabyChickCustom(e.target.value)}
                     placeholder="যেমন: ১ দিনের পাকিস্তানি কক"
-                     className="w-full h-10 px-2 py-1.5 border border-amber-300 rounded bg-white text-sm font-medium"
+                    className="w-full h-10 px-2 py-1.5 border border-amber-300 rounded bg-white text-sm font-medium"
                     style={{ fontFamily: '"Noto Sans Bengali", sans-serif' }}
                   />
                 </div>
@@ -1273,7 +1280,7 @@ export default function SalesForm() {
         {/* Requirement 1: Quick Item Clicker Panel (POS-style No-Type Item Selection) */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
           {/* Panel Header */}
-          <div className="bg-gradient-to-r from-blue-50 to-indigo-50/40 px-4 py-3 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-linear-to-r from-blue-50 to-indigo-50/40 px-4 py-3 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center space-x-2">
               <div className="p-1.5 bg-[#00a2d3] text-white rounded">
                 <Grid className="w-4 h-4" />
@@ -1381,7 +1388,7 @@ export default function SalesForm() {
                       >
                         {/* Top Badge: Added quantity counter or Code */}
                         <div className="flex items-center justify-between w-full mb-1">
-                          <span className="text-[10px] text-gray-400 font-mono truncate max-w-[70px]">
+                          <span className="text-[10px] text-gray-400 font-mono truncate max-w-17.5">
                             {item.itemCode || "ITEM"}
                           </span>
                           {addedQty > 0 ? (
@@ -1430,7 +1437,7 @@ export default function SalesForm() {
         {/* Dynamic Line Items Table supporting Discount Per Quantity */}
         <div className="bg-white rounded-md shadow-xs border border-[#d2d6de] overflow-hidden">
           <div className="min-w-0">
-            <TableScroll stickyFirst headBg="#3c8dbc"><table className="w-full min-w-[760px] text-left text-sm border-collapse">
+            <TableScroll stickyFirst headBg="#3c8dbc"><table className="w-full min-w-190 text-left text-sm border-collapse">
               <thead>
                 <tr className="bg-[#3c8dbc] text-white">
                   <th className="py-2.5 px-3 font-semibold w-1/4">Item Name</th>
@@ -2053,7 +2060,7 @@ export default function SalesForm() {
           <button
             type="submit"
             disabled={salesLoading || isSubmitting}
-            className="w-full sm:w-auto min-w-[150px] py-2.5 px-6 bg-[#00a65a] hover:bg-[#008d4c] text-white font-semibold rounded shadow-xs transition flex items-center justify-center space-x-2 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full sm:w-auto min-w-37.5 py-2.5 px-6 bg-[#00a65a] hover:bg-[#008d4c] text-white font-semibold rounded shadow-xs transition flex items-center justify-center space-x-2 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Save className="w-4 h-4" />
             <span>{isSubmitting ? "Saving..." : isEdit ? "Update Invoice" : "Save Invoice"}</span>
@@ -2061,7 +2068,7 @@ export default function SalesForm() {
           <button
             type="button"
             onClick={() => navigate("/sales")}
-            className="w-full sm:w-auto min-w-[130px] py-2.5 px-6 bg-[#f39c12] hover:bg-[#e08e0b] text-white font-semibold rounded shadow-xs transition flex items-center justify-center space-x-2 text-sm sm:text-base"
+            className="w-full sm:w-auto min-w-32.5 py-2.5 px-6 bg-[#f39c12] hover:bg-[#e08e0b] text-white font-semibold rounded shadow-xs transition flex items-center justify-center space-x-2 text-sm sm:text-base"
           >
             <X className="w-4 h-4" />
             <span>Close</span>

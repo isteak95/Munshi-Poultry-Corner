@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { fetchSaleById } from "../../store/slices/salesSlice.js";
@@ -92,7 +92,8 @@ export default function SalesInvoiceView() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const shouldPrint = searchParams.get("print") === "true";
-
+  const [blackPrint, setBlackPrint] = useState(false);
+  const [colorPdf, setColorPdf] = useState(false);
   const dispatch = useDispatch();
   const { selectedSale: loadedSale, salesLoading } = useSelector((state) => state.sales);
   // Only the memo of THIS url (never one cached from an earlier page / user)
@@ -112,9 +113,46 @@ export default function SalesInvoiceView() {
     }
   }, [shouldPrint, sale, salesLoading]);
 
+  useEffect(() => {
+    if (!blackPrint) return;
+
+    const handleAfterPrint = () => {
+      setBlackPrint(false);
+    };
+
+    window.addEventListener("afterprint", handleAfterPrint);
+
+    const timer = setTimeout(() => {
+      window.print();
+    }, 100);
+
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("afterprint", handleAfterPrint);
+    };
+  }, [blackPrint]);
+  useEffect(() => {
+    if (!colorPdf) return;
+
+    const handleAfterPrint = () => {
+      setColorPdf(false);
+    };
+
+    window.addEventListener("afterprint", handleAfterPrint);
+
+    const timer = setTimeout(() => {
+      window.print();
+    }, 100);
+
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("afterprint", handleAfterPrint);
+    };
+  }, [colorPdf]);
+
   if (salesLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px] text-gray-500 text-sm">
+      <div className="flex items-center justify-center min-h-100 text-gray-500 text-sm">
         Loading sales invoice...
       </div>
     );
@@ -163,34 +201,38 @@ export default function SalesInvoiceView() {
       {/* A4 Printable Invoice Card matching CLIMAX COMPUTER & Munshi Poultry Corner Bangla Cash Memo */}
       <PrintDoc
         type="sales"
-        className="pd-sales"
+        className={`pd-sales ${blackPrint ? "pd-black-print" : ""} ${colorPdf ? "pd-color-pdf" : ""}`}
         code={sale.salesCode}
         date={sale.createdAt || sale.salesDate}
         signatures={["ক্রেতার স্বাক্ষর (Customer's Signature)", "ডেলিভারি / ক্যাশিয়ার", "বিক্রেতার স্বাক্ষর (Authorized Signature)"]}
       >
         {/* Customer & Memo Details Bar */}
-        <div className="pd-info grid grid-cols-2 gap-4 mb-4 p-3.5 bg-gray-50 border-2 border-gray-400 rounded text-gray-900">
+
+        <div className="pd-info grid grid-cols-2 gap-4 mb-4 p-3.5 bg-gray-50 border-2 border-gray-400 rounded text-gray-950 font-semibold">
           <div className="space-y-1">
             <div>
-              <span className="pd-label text-gray-600">ক্রেতার নাম (Customer): </span>
-              <span className="pd-party-name text-gray-900">
+              <span className=" font-bold text-gray-950">ক্রেতার নাম (Customer): </span>
+              <span className=" font-bold text-gray-950 ">
                 {sale.customerName || sale.customerId?.name || "Walk-in customer"}
               </span>
             </div>
+
             {sale.customerId?.mobile && (
               <div>
-                <span className="font-semibold text-gray-600">মোবাইল (Mobile): </span>
-                <span className="text-gray-800">{sale.customerId.mobile}</span>
+                <span className="font-bold text-gray-950">মোবাইল (Mobile): </span>
+                <span className="font-bold text-gray-950">{sale.customerId.mobile}</span>
               </div>
             )}
+
             {sale.customerId?.address && (
               <div>
-                <span className="font-semibold text-gray-600">ঠিকানা (Address): </span>
-                <span className="text-gray-800">{sale.customerId.address}</span>
+                <span className="font-bold text-gray-950">ঠিকানা (Address): </span>
+                <span className="font-semibold text-gray-950">{sale.customerId.address}</span>
               </div>
             )}
+
             {sale.warehouseName && (
-              <div className="text-gray-900 text-base font-bold">
+              <div className="text-gray-950  font-bold">
                 Warehouse: {sale.warehouseName}
               </div>
             )}
@@ -198,52 +240,59 @@ export default function SalesInvoiceView() {
 
           <div className="space-y-1 text-right">
             <div>
-              <span className="pd-label text-gray-600">মেমো নং (Memo No): </span>
-              <span className="pd-code-val text-gray-900">{sale.salesCode}</span>
+              <span className="pd-label font-bold text-gray-950">মেমো নং (Memo No): </span>
+              <span className="pd-code-val font-semibold text-gray-950">{sale.salesCode}</span>
             </div>
+
             <div>
-              <span className="pd-label text-gray-600">তারিখ (Date): </span>
-              <span className="pd-sb text-gray-800">
+              <span className="pd-label font-bold text-gray-950">তারিখ (Date): </span>
+              <span className="pd-sb font-semibold text-gray-950">
                 {sale.salesDate
                   ? formatBDDate(sale.salesDate)
                   : formatBDDate(new Date())}
               </span>
             </div>
+
             <div>
-              <span className="pd-label text-gray-600">সময় (Time): </span>
-              <span className="pd-sb text-gray-800">
+              <span className="pd-label font-bold text-gray-950">সময় (Time): </span>
+              <span className="pd-sb font-semibold text-gray-950">
                 {new Date(sale.createdAt || sale.salesDate || Date.now()).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: true })}
               </span>
             </div>
+
             {sale.dueDate && (
               <div>
-                <span className="font-semibold text-gray-600">পরিশোধের তারিখ (Due Date): </span>
-                <span className="text-gray-800 font-medium">{formatBDDate(sale.dueDate)}</span>
+                <span className="font-bold text-gray-950">পরিশোধের তারিখ (Due Date): </span>
+                <span className="font-semibold text-gray-950">{formatBDDate(sale.dueDate)}</span>
               </div>
             )}
+
             {(() => {
               const isReal = (v) => {
                 const t = String(v ?? "").trim();
                 return t !== "" && t !== "-" && t !== "—";
               };
+
               const parts = [];
               if (Number(sale.transportFare || 0) > 0) parts.push(Number(sale.transportFare));
               if (isReal(sale.challanNote)) parts.push(String(sale.challanNote).trim());
               if (parts.length === 0 && isReal(sale.referenceNo)) parts.push(String(sale.referenceNo).trim());
               if (parts.length === 0) return null;
+
               return (
                 <div>
-                  <span className="font-semibold text-gray-600">গাড়ি ভাড়া / ডেলিভারি নোট / রেফারেন্স: </span>
-                  <span className="text-gray-800 font-medium">{parts.join(" / ")}</span>
+                  <span className="font-bold text-gray-950">গাড়ি ভাড়া / ডেলিভারি নোট / রেফারেন্স: </span>
+                  <span className="font-semibold text-gray-950">{parts.join(" / ")}</span>
                 </div>
               );
             })()}
           </div>
         </div>
 
+
         {/* Itemized Line Items Table */}
         <div className="overflow-x-auto border border-gray-300 rounded mb-4">
-          <table className="pd-items w-full text-left border-collapse min-w-[620px] print:min-w-0">
+          <table className="pd-items w-full text-left border-collapse min-w-155 print:min-w-0">
             <thead>
               <tr className="bg-gray-800 text-white">
                 <th className="py-2 px-2.5 w-10 text-center font-semibold">#</th>
@@ -262,7 +311,7 @@ export default function SalesInvoiceView() {
                   <tr key={idx} className="hover:bg-gray-50/50 font-extrabold">
                     <td className="py-2 px-2.5 text-center text-gray-500">{idx + 1}</td>
                     <td className="pd-item-name py-2 px-3 text-gray-900"
-                    style={{ fontFamily: '"Noto Sans Bengali", sans-serif' }}>
+                      style={{ fontFamily: '"Noto Sans Bengali", sans-serif' }}>
                       <div className="flex items-center space-x-1 ">
                         {row.isBabyChick && <span className="mr-1">🐥</span>}
                         <span>{row.itemName}</span>
@@ -297,13 +346,13 @@ export default function SalesInvoiceView() {
             </tbody>
             <tfoot className="pd-sb bg-gray-100 text-gray-900 border-t border-gray-300">
               <tr>
-                <td colSpan="3" className="py-2 px-3 text-right">
+                <td colSpan="3" className="py-2 px-3 text-right text-black font-bold">
                   মোট পরিমাণ (Total Qty):
                 </td>
                 <td className="py-2 px-3 text-center">
                   {items.reduce((sum, it) => sum + (Number(it.quantity) || 0), 0)}
                 </td>
-                <td className="py-2 px-3 text-right">বিল উপমোট (Subtotal):</td>
+                <td className="py-2 px-3 text-right text-black font-bold">বিল উপমোট (Subtotal):</td>
                 <td className="py-2 px-3 text-right text-emerald-800">
                   ৳ {(sale.subtotal || 0)?.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </td>
@@ -361,8 +410,8 @@ export default function SalesInvoiceView() {
             sale.previousAdvance !== undefined && sale.previousAdvance !== null && sale.previousAdvance > 0
               ? sale.previousAdvance
               : advanceAdjusted > 0
-              ? advanceAdjusted + currentCustAdvance
-              : currentCustAdvance
+                ? advanceAdjusted + currentCustAdvance
+                : currentCustAdvance
           );
           const remainingAdvance = Number(
             sale.remainingAdvance !== undefined && sale.remainingAdvance !== null
@@ -550,8 +599,8 @@ export default function SalesInvoiceView() {
                                 {netOutstanding > 0
                                   ? "Net Outstanding (বর্তমান মোট বাকি):"
                                   : remainingAdvance > 0
-                                  ? "Remaining Advance (দোকানে অবশিষ্ট জমা):"
-                                  : "Net Status (হালখাতা পরিশোধিত):"}
+                                    ? "Remaining Advance (দোকানে অবশিষ্ট জমা):"
+                                    : "Net Status (হালখাতা পরিশোধিত):"}
                               </td>
                               <td className="py-2 px-2 text-right">
                                 ৳ {(netOutstanding > 0 ? netOutstanding : remainingAdvance > 0 ? remainingAdvance : 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
@@ -581,7 +630,7 @@ export default function SalesInvoiceView() {
 
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => setBlackPrint(true)}
             className="px-5 py-2 bg-[#f39c12] hover:bg-[#e08e0b] text-white font-medium rounded transition flex items-center space-x-1.5 text-xs shadow-sm"
           >
             <Printer className="w-3.5 h-3.5" />
@@ -590,7 +639,7 @@ export default function SalesInvoiceView() {
 
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => setColorPdf(true)}
             className="px-5 py-2 bg-[#337ab7] hover:bg-[#286090] text-white font-medium rounded transition flex items-center space-x-1.5 text-xs shadow-sm"
           >
             <FileText className="w-3.5 h-3.5" />
