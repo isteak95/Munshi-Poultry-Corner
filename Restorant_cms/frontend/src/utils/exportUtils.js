@@ -422,15 +422,6 @@ export function printCleanTable({
   <meta charset="utf-8" />
   <title>${escapeHtml(title)} - ${escapeHtml(businessName)}</title>
   <style>
-  ${type === "big_chick" ? `
-  .pd-items thead th,
-  .pd-items tbody td,
-  .pd-items tfoot td {
-    color: #000000 !important;
-    font-weight: 700 !important;
-    -webkit-text-fill-color: #000000 !important;
-  }
-` : ""}
     ${PRINT_DOC_CSS}
     /* Fonts: bundled @font-face rules are injected by printHtmlDocument (no internet needed). */
 
